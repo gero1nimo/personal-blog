@@ -1,271 +1,229 @@
-import { useState, useEffect } from 'react';
+import { SectionHeader } from '../components/ui/SectionTitle';
+import { TagChip } from '../components/ui/Chips';
+import { CornerBrackets } from '../components/ui/Decor';
+import Button from '../components/ui/Button';
+import Icon from '../components/ui/Icon';
+import { PROFILE, QUICK_STATS, EXPERIENCE, EDUCATION, SKILL_GROUPS, VALUES } from '../data/profile';
+import { initials } from '../utils/format';
+
+const SKILL_ICONS = { now: 'code', learning: 'school', other: 'lightbulb' };
+
+// Zaman çizelgesi öğesi (deneyim + eğitim aynı görünümü kullanır)
+const Milestone = ({ eyebrow, title, period, description, current = false }) => (
+  <li className="relative group">
+    <span
+      aria-hidden="true"
+      className="absolute -left-[30px] md:-left-[46px] top-6 w-5 h-5 bg-surface-container-lowest border-2 border-brand-accent flex items-center justify-center shadow-[0_0_8px_#00f0ff]"
+    >
+      <span className={`w-1.5 h-1.5 bg-brand-accent ${current ? 'animate-pulse' : ''}`}></span>
+    </span>
+    <div className="border border-outline-variant bg-surface-container-low p-5 md:p-6 group-hover:border-brand-accent transition-colors duration-150">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-outline-variant pb-3 mb-4">
+        <div>
+          <span className="font-mono text-label-mono text-brand-accent uppercase tracking-wider block">{eyebrow}</span>
+          <h3 className="font-display text-headline-sm text-primary">{title}</h3>
+        </div>
+        <div className="inline-flex items-center gap-1.5 self-start md:self-auto px-3 py-1 bg-surface-container-lowest border border-outline-variant font-mono text-label-mono text-brand-accent whitespace-nowrap">
+          <Icon name="calendar_today" className="text-[14px]" />
+          <span>{period.toUpperCase()}</span>
+        </div>
+      </div>
+      <p className="text-body-md text-on-surface-variant">{description}</p>
+      {current ? (
+        <div className="mt-4">
+          <TagChip variant="accent" className="border-brand-accent">
+            Current
+          </TagChip>
+        </div>
+      ) : null}
+    </div>
+  </li>
+);
 
 const About = () => {
-  const [isLoaded, setIsLoaded] = useState(false);
-
-  useEffect(() => {
-    // Giriş animasyonunu bir sonraki render karesine erteliyoruz (senkron setState uyarısını giderir).
-    const raf = requestAnimationFrame(() => setIsLoaded(true));
-    return () => cancelAnimationFrame(raf);
-  }, []);
-
-  const education = [
-    {
-      degree: 'Master of Science in Computer Science',
-      school: 'Istanbul Technical University',
-      year: '2020 - 2022',
-      description: 'Specialized in Software Engineering and Distributed Systems.',
-      icon: '🎓',
-    },
-    {
-      degree: 'Bachelor of Science in Computer Engineering',
-      school: 'Boğaziçi University',
-      year: '2016 - 2020',
-      description: 'Graduated with honors. Focus on algorithms and web development.',
-      icon: '📚',
-    },
-  ];
-
-  const experience = [
-    {
-      role: 'Senior Backend Developer',
-      company: 'Tech Solutions Inc.',
-      period: '2022 - Present',
-      description: 'Leading development of enterprise backend systems using Python and FastAPI. Implementing DevOps practices and mentoring junior developers.',
-      current: true,
-    },
-    {
-      role: 'Backend Developer',
-      company: 'Digital Agency',
-      period: '2020 - 2022',
-      description: 'Developed scalable backend services for various clients. Worked with Python, Docker, and cloud technologies.',
-      current: false,
-    },
-    {
-      role: 'Junior Developer',
-      company: 'Startup Hub',
-      period: '2019 - 2020',
-      description: 'Built APIs and backend services. Gained experience with Laravel and PHP.',
-      current: false,
-    },
-  ];
-
-  const values = [
-    { title: 'Clean Code', description: 'Writing maintainable, readable code that teams can work with', icon: '✨' },
-    { title: 'Continuous Learning', description: 'Always exploring new technologies and best practices', icon: '📖' },
-    { title: 'Problem Solving', description: 'Finding elegant solutions to complex technical challenges', icon: '🧩' },
-    { title: 'Collaboration', description: 'Building great products through effective teamwork', icon: '🤝' },
-  ];
-
   return (
-    <div className="min-h-screen bg-black">
-      {/* Hero Section */}
-      <section className="relative py-24 md:py-32 overflow-hidden">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-1/4 -right-32 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl"></div>
-          <div className="absolute bottom-0 -left-32 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl"></div>
+    <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 w-full py-8 md:py-12 space-y-14 md:space-y-16">
+      {/* Giriş / kimlik */}
+      <section aria-labelledby="about-title" className="border border-outline-variant bg-surface-container-low relative p-5 md:p-10 cyber-notch">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant pb-4 mb-8">
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="w-2 h-2 bg-brand-accent"></span>
+            <span className="font-mono text-label-mono text-on-surface-variant uppercase tracking-widest">About me // Profile</span>
+          </div>
+          <div className="font-mono text-label-mono-xs text-brand-accent tracking-widest border border-outline-variant px-2 py-0.5 bg-surface-container-lowest uppercase">
+            LOC // {PROFILE.location}
+          </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-8 relative">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            {/* Profile Image */}
-            <div className={`flex justify-center lg:justify-start order-2 lg:order-1 transition-all duration-700 ${isLoaded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-10'}`}>
-              <div className="relative group">
-                {/* Animated border */}
-                <div className="absolute inset-0 rounded-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 blur-xl opacity-30 group-hover:opacity-50 transition-opacity"></div>
-                
-                <div className="relative w-64 h-64 md:w-80 md:h-80 rounded-2xl border border-gray-800 bg-gray-900/50 flex items-center justify-center overflow-hidden">
-                  {/* Decorative circles */}
-                  <div className="absolute top-4 left-4 w-3 h-3 rounded-full bg-blue-400/50"></div>
-                  <div className="absolute top-4 right-4 w-3 h-3 rounded-full bg-purple-400/50"></div>
-                  <div className="absolute bottom-4 left-4 w-3 h-3 rounded-full bg-pink-400/50"></div>
-                  
-                  <div className="w-40 h-40 md:w-52 md:h-52 rounded-full bg-gradient-to-br from-blue-500/20 via-purple-500/20 to-pink-500/20 flex items-center justify-center border border-gray-700">
-                    <span className="text-5xl md:text-6xl font-bold gradient-text-accent">MA</span>
-                  </div>
-                </div>
-
-                {/* Floating badges */}
-                <div className="absolute -top-2 -right-2 px-3 py-1 bg-green-400/20 border border-green-400/30 rounded-full text-green-400 text-xs font-medium">
-                  Available
-                </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-7 space-y-6">
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 text-brand-accent font-mono text-label-mono uppercase">
+                <Icon name="terminal" className="text-[16px]" />
+                <span>&gt;&gt; Hi, I&apos;m</span>
               </div>
-            </div>
-
-            {/* Bio Content */}
-            <div className={`text-center lg:text-left order-1 lg:order-2 transition-all duration-700 delay-200 ${isLoaded ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-10'}`}>
-              <div className="inline-flex items-center gap-3 mb-6">
-                <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
-                <span className="text-blue-400 text-xs tracking-[0.3em] uppercase font-medium">About Me</span>
-              </div>
-              
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-4 tracking-tight">
-                Hi, I'm
-                <span className="block gradient-text-accent">Mehmet Akif</span>
+              <h1 id="about-title" className="font-display text-display-lg-mobile md:text-display-lg text-primary">
+                {PROFILE.firstName} <span className="text-brand-accent">{PROFILE.lastName}</span>
               </h1>
-              
-              <p className="text-xl text-gray-400 mb-6">
-                Backend Developer & DevOps Enthusiast
-              </p>
-              
-              <p className="text-gray-500 leading-relaxed mb-8 max-w-lg">
-                I'm a passionate developer with 3+ years of experience building scalable 
-                systems and implementing DevOps practices. I love turning complex 
-                infrastructure challenges into elegant, maintainable solutions.
-              </p>
-
-              {/* Quick stats */}
-              <div className="flex flex-wrap gap-8 justify-center lg:justify-start">
-                <div className="text-center lg:text-left">
-                  <p className="text-3xl font-bold text-white">3+</p>
-                  <p className="text-gray-500 text-sm">Years Experience</p>
-                </div>
-                <div className="text-center lg:text-left">
-                  <p className="text-3xl font-bold text-white">15+</p>
-                  <p className="text-gray-500 text-sm">Projects Completed</p>
-                </div>
-                <div className="text-center lg:text-left">
-                  <p className="text-3xl font-bold text-white">10+</p>
-                  <p className="text-gray-500 text-sm">Happy Clients</p>
-                </div>
-              </div>
+              <p className="font-mono text-title-tech text-on-surface-variant uppercase">{PROFILE.tagline}</p>
             </div>
-          </div>
-        </div>
-      </section>
+            <p className="text-body-lg text-on-surface leading-relaxed max-w-2xl">{PROFILE.bio}</p>
 
-      {/* Values Section */}
-      <section className="py-20 bg-gray-900/30">
-        <div className="max-w-7xl mx-auto px-8">
-          <div className="text-center mb-16">
-            <div className="inline-flex items-center gap-3 mb-4">
-              <div className="w-2 h-2 bg-purple-400 rounded-full animate-pulse"></div>
-              <span className="text-purple-400 text-xs tracking-[0.3em] uppercase font-medium">What Drives Me</span>
-            </div>
-            <h2 className="text-3xl md:text-4xl font-bold text-white">
-              Core <span className="gradient-text-accent">Values</span>
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {values.map((value, index) => (
-              <div 
-                key={index}
-                className="group p-6 bg-gray-900/50 border border-gray-800 rounded-2xl hover:border-purple-400/30 transition-all duration-300"
-              >
-                <div className="text-4xl mb-4">{value.icon}</div>
-                <h3 className="text-lg font-semibold text-white mb-2">{value.title}</h3>
-                <p className="text-gray-500 text-sm">{value.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Experience Section */}
-      <section className="py-20 bg-black">
-        <div className="max-w-7xl mx-auto px-8">
-          <div className="mb-16">
-            <div className="inline-flex items-center gap-3 mb-4">
-              <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
-              <span className="text-blue-400 text-xs tracking-[0.3em] uppercase font-medium">Career</span>
-            </div>
-            <h2 className="text-3xl md:text-4xl font-bold text-white">
-              Work <span className="gradient-text-accent">Experience</span>
-            </h2>
-          </div>
-
-          <div className="relative">
-            {/* Timeline line */}
-            <div className="absolute left-0 md:left-8 top-0 bottom-0 w-px bg-gradient-to-b from-blue-400 via-purple-400 to-transparent"></div>
-
-            <div className="space-y-12">
-              {experience.map((exp, index) => (
-                <div key={index} className="relative pl-8 md:pl-20">
-                  {/* Timeline dot */}
-                  <div className={`absolute left-0 md:left-8 top-2 -translate-x-1/2 w-4 h-4 rounded-full border-2 ${exp.current ? 'border-green-400 bg-green-400/20' : 'border-gray-600 bg-gray-900'}`}>
-                    {exp.current && <div className="absolute inset-0 rounded-full bg-green-400 animate-ping opacity-25"></div>}
-                  </div>
-
-                  <div className="group p-6 bg-gray-900/30 border border-gray-800 rounded-2xl hover:border-blue-400/30 transition-all">
-                    <div className="flex flex-wrap items-center gap-3 mb-3">
-                      <span className="text-sm text-gray-500">{exp.period}</span>
-                      {exp.current && (
-                        <span className="px-2 py-1 bg-green-400/10 text-green-400 text-xs font-medium rounded-full">
-                          Current
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="text-xl font-semibold text-white">{exp.role}</h3>
-                    <p className="text-blue-400 font-medium mb-3">{exp.company}</p>
-                    <p className="text-gray-500 text-sm leading-relaxed">{exp.description}</p>
-                  </div>
+            <dl className="grid grid-cols-3 gap-2 sm:gap-4 pt-4 border-t border-outline-variant">
+              {QUICK_STATS.map((stat) => (
+                <div key={stat.label} className="bg-surface-container-lowest p-3 border border-outline-variant flex flex-col-reverse">
+                  <dt className="font-mono text-label-mono-xs text-on-surface-variant uppercase mt-1">{stat.label}</dt>
+                  <dd className="font-display text-headline-sm text-brand-accent font-bold">{stat.value}</dd>
                 </div>
               ))}
+            </dl>
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-2">
+              <Button href="#timeline" iconRight="south">
+                Explore experience
+              </Button>
+              <Button to="/#contact" variant="outline" icon="mail">
+                Get in touch
+              </Button>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* Education Section */}
-      <section className="py-20 bg-gray-900/30">
-        <div className="max-w-7xl mx-auto px-8">
-          <div className="mb-16">
-            <div className="inline-flex items-center gap-3 mb-4">
-              <div className="w-2 h-2 bg-pink-400 rounded-full animate-pulse"></div>
-              <span className="text-pink-400 text-xs tracking-[0.3em] uppercase font-medium">Background</span>
-            </div>
-            <h2 className="text-3xl md:text-4xl font-bold text-white">
-              <span className="gradient-text-accent">Education</span>
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {education.map((edu, index) => (
-              <div
-                key={index}
-                className="group p-8 bg-gray-900/50 border border-gray-800 rounded-2xl hover:border-pink-400/30 transition-all"
-              >
-                <div className="flex items-start gap-4">
-                  <div className="w-14 h-14 rounded-xl bg-pink-400/10 flex items-center justify-center text-2xl shrink-0">
-                    {edu.icon}
-                  </div>
-                  <div>
-                    <span className="text-sm text-pink-400 font-medium">{edu.year}</span>
-                    <h3 className="text-lg font-semibold text-white mt-1">{edu.degree}</h3>
-                    <p className="text-gray-400">{edu.school}</p>
-                    <p className="text-gray-500 mt-3 text-sm">{edu.description}</p>
+          {/* Portre kartı: profil görseli olmadığı için baş harfli nötr blok */}
+          <div className="lg:col-span-5 flex flex-col items-center">
+            <div className="relative w-full max-w-md border border-outline-variant bg-surface-container-lowest p-3">
+              <CornerBrackets size="w-2.5 h-2.5" inset="-top-1 -left-1 -right-1 -bottom-1" />
+              <div className="relative overflow-hidden border border-outline-variant aspect-square bg-linear-to-br from-brand-surface-alt via-brand-surface to-brand-black flex items-center justify-center">
+                <div aria-hidden="true" className="absolute inset-0 engineering-grid opacity-70"></div>
+                <span aria-hidden="true" className="relative font-display text-[96px] md:text-[120px] font-bold text-brand-accent/80 leading-none">
+                  {initials(PROFILE.name)}
+                </span>
+                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 bg-surface-container-lowest/90 border border-outline-variant px-3 py-2 backdrop-blur-sm">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span aria-hidden="true" className="w-2 h-2 shrink-0 rounded-full bg-brand-accent animate-pulse shadow-[0_0_8px_#00f0ff]"></span>
+                    <span className="font-mono text-label-mono text-primary font-bold uppercase truncate">
+                      Status // {PROFILE.availability}
+                    </span>
                   </div>
                 </div>
               </div>
-            ))}
+              <div className="mt-3 flex items-center justify-between font-mono text-label-mono-xs text-on-surface-variant px-1 uppercase">
+                <span>{PROFILE.role}</span>
+                <span>{PROFILE.location}</span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Download Resume CTA */}
-      <section className="relative py-24 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-gray-900/30 via-black to-black"></div>
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-500/5 rounded-full blur-3xl"></div>
-        </div>
+      {/* Deneyim */}
+      <section id="timeline" aria-labelledby="experience-title" className="space-y-8 scroll-mt-24">
+        <SectionHeader
+          id="experience-title"
+          eyebrow=">> CAREER"
+          title="Work Experience"
+          meta={
+            <>
+              <span>INDEX: CHRONOLOGICAL</span>
+              <span className="text-brand-accent">|</span>
+              <span>{EXPERIENCE.length} ENTRIES</span>
+            </>
+          }
+          ornament="chevron"
+        />
+        <ol className="relative pl-6 md:pl-10 space-y-8 before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-outline-variant">
+          {EXPERIENCE.map((exp) => (
+            <Milestone
+              key={`${exp.company}-${exp.period}`}
+              eyebrow={exp.company}
+              title={exp.role}
+              period={exp.period}
+              description={exp.description}
+              current={exp.current}
+            />
+          ))}
+        </ol>
+      </section>
 
-        <div className="max-w-4xl mx-auto px-8 text-center relative">
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-6">
-            Want to Know <span className="gradient-text-accent">More?</span>
-          </h2>
-          <p className="text-gray-400 text-lg mb-10 max-w-2xl mx-auto">
-            Download my resume for a detailed overview of my experience, skills, and achievements.
-          </p>
-          <a
-            href="#"
-            className="inline-flex items-center gap-3 px-8 py-4 bg-white text-black font-medium rounded-full hover:bg-gray-100 transition-all hover:scale-105 hover:shadow-lg hover:shadow-white/20"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            Download Resume
-          </a>
+      {/* Eğitim */}
+      <section aria-labelledby="education-title" className="space-y-8">
+        <SectionHeader id="education-title" eyebrow=">> BACKGROUND" title="Education" ornament="chevron" />
+        <ol className="relative pl-6 md:pl-10 space-y-8 before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-outline-variant">
+          {EDUCATION.map((edu) => (
+            <Milestone key={edu.degree} eyebrow={edu.school} title={edu.degree} period={edu.year} description={edu.description} />
+          ))}
+        </ol>
+      </section>
+
+      {/* Beceri özeti */}
+      <section aria-labelledby="skills-summary-title" className="space-y-8">
+        <SectionHeader
+          id="skills-summary-title"
+          eyebrow=">> CAPABILITY_MATRIX"
+          title="Skills Summary"
+          meta={<span>{SKILL_GROUPS.reduce((n, g) => n + g.skills.length, 0)} SKILLS</span>}
+          ornament="wave"
+        />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {SKILL_GROUPS.map((group, i) => (
+            <div key={group.key} className="border border-outline-variant bg-surface-container-low p-5 md:p-6 space-y-4 hover:border-brand-accent transition-all">
+              <div className="flex items-center justify-between border-b border-outline-variant pb-3">
+                <div className="flex items-center gap-2">
+                  <Icon name={SKILL_ICONS[group.key]} className="text-brand-accent text-[20px]" />
+                  <h3 className="font-display text-headline-sm text-primary">{group.title}</h3>
+                </div>
+                <span className="font-mono text-label-mono-xs text-brand-accent">[CAT_0{i + 1}]</span>
+              </div>
+              <p className="text-body-sm text-on-surface-variant">{group.description}</p>
+              <ul className="flex flex-wrap gap-2 pt-2">
+                {group.skills.map((skill, j) => (
+                  <li key={skill}>
+                    <TagChip variant={j === 0 ? 'accent' : 'default'} className={j === 0 ? 'font-semibold' : ''}>
+                      {skill}
+                    </TagChip>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Değerler */}
+      <section aria-labelledby="values-title" className="space-y-8">
+        <SectionHeader id="values-title" eyebrow=">> WHAT DRIVES ME" title="Core Values" />
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {VALUES.map((value) => (
+            <li key={value.title} className="border border-outline-variant bg-surface-container-low p-5 md:p-6 hover:border-brand-accent transition-colors">
+              <Icon name={value.icon} className="text-brand-accent text-[24px] mb-4" />
+              <h3 className="font-display text-headline-sm text-primary mb-2">{value.title}</h3>
+              <p className="text-body-sm text-on-surface-variant">{value.description}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Kapanış CTA */}
+      <section className="border-2 border-brand-accent bg-surface-container-lowest p-6 md:p-12 relative shadow-[0_0_24px_rgba(0,240,255,0.2)]">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+          <div className="space-y-3 max-w-2xl">
+            <div className="flex items-center gap-2 font-mono text-label-mono text-brand-accent uppercase tracking-widest">
+              <span aria-hidden="true" className="w-2 h-2 bg-brand-accent animate-ping"></span>
+              <span>Open inquiry channel</span>
+            </div>
+            <h2 className="font-display text-headline-lg-mobile md:text-headline-lg text-primary uppercase">Want to know more?</h2>
+            <p className="text-body-md text-on-surface-variant">
+              Download my resume for a detailed overview of my experience, skills, and achievements — or just drop me a message.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            {/* Önceki sürümde de CV bağlantısı henüz yoktu (href="#") */}
+            <Button href="#" variant="outline" size="lg" icon="download">
+              Download resume
+            </Button>
+            <Button to="/#contact" size="lg">
+              Contact me →
+            </Button>
+          </div>
         </div>
       </section>
     </div>

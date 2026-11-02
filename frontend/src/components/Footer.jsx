@@ -1,9 +1,26 @@
+import Icon from './ui/Icon';
+import SocialLinks from './SocialLinks';
+import { PROFILE } from '../data/profile';
+
 const Footer = () => {
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
   return (
-    <footer className="bg-black border-t border-gray-800">
-      <div className="max-w-7xl mx-auto px-8 py-8">
-        <p className="text-gray-500 text-sm text-center tracking-wider">
-          © 2026 Mehmet Akif. All Rights Reserved.
+    <footer className="bg-brand-surface-alt/80 border-t border-brand-border py-10 md:py-14">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 flex flex-col md:flex-row items-center justify-between gap-6">
+        <button
+          type="button"
+          onClick={scrollToTop}
+          className="flex items-center gap-2 min-h-11 font-mono text-label-mono uppercase tracking-widest text-slate-400 hover:text-brand-accent transition-colors group"
+        >
+          <Icon name="keyboard_arrow_up" className="text-[20px] text-brand-accent group-hover:-translate-y-1 transition-transform" />
+          <span>Back to top</span>
+        </button>
+
+        <SocialLinks variant="plain" />
+
+        <p className="font-mono text-label-mono text-slate-500 text-center">
+          © {new Date().getFullYear()} {PROFILE.name}. All rights reserved.
         </p>
       </div>
     </footer>

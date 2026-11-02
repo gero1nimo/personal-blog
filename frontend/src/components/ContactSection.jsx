@@ -1,263 +1,306 @@
-import { useState } from 'react';
-import { contactApi, getErrorMessage } from '../services/api';
+import { useEffect, useState } from 'react';
+import { contactApi } from '../services/api';
+import { PROFILE } from '../data/profile';
+import { FramedTitle, ZigzagDivider } from './ui/SectionTitle';
+import FormField from './ui/FormField';
+import { underlineInput } from './ui/fieldStyles';
+import Icon from './ui/Icon';
+import { Alert } from './ui/States';
+
+const EMPTY_FORM = { name: '', email: '', subject: '', message: '', website: '' }; // website: honeypot
+const LIMITS = { name: 50, subject: 50, message: 1000 }; // backend ContactCreate sınırları
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// İstemci tarafı doğrulama: backend şemasıyla aynı kurallar (zorunlu alanlar + uzunluk + e-posta biçimi)
+const validate = (data) => {
+  const errors = {};
+  if (!data.name.trim()) errors.name = 'Please enter your name.';
+  else if (data.name.length > LIMITS.name) errors.name = `Name must be at most ${LIMITS.name} characters.`;
+  if (!data.email.trim()) errors.email = 'Please enter your email address.';
+  else if (!EMAIL_RE.test(data.email.trim())) errors.email = 'Please enter a valid email address.';
+  if (!data.subject.trim()) errors.subject = 'Please enter a subject.';
+  else if (data.subject.length > LIMITS.subject) errors.subject = `Subject must be at most ${LIMITS.subject} characters.`;
+  if (!data.message.trim()) errors.message = 'Message cannot be empty.';
+  else if (data.message.length > LIMITS.message) errors.message = `Message must be at most ${LIMITS.message} characters.`;
+  return errors;
+};
+
+// Public sayfa İngilizce: getErrorMessage ile aynı durumları İngilizce metinle ele alır.
+const publicErrorMessage = (err) => {
+  if (!err?.response) return 'Could not reach the server. Please check your connection.';
+  const { status, data } = err.response;
+  if (status === 429) return 'Too many attempts. Please wait a while and try again.';
+  const detail = data?.detail;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail) && detail.length > 0) return detail.map((d) => d.msg).join(' ');
+  return 'Your message could not be sent. Please try again.';
+};
+
+const formatCooldown = (ms) => {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return m > 0 ? `${m}m ${String(s).padStart(2, '0')}s` : `${s}s`;
+};
 
 const ContactSection = () => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    subject: '',
-    message: '',
-    website: '', // honeypot: gerçek kullanıcı boş bırakır
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [sentName, setSentName] = useState('');
   const [error, setError] = useState('');
+  // 429: form kilitlenir. retryAt varsa (Retry-After başlığı) geri sayım gösterilir.
+  const [rateLimit, setRateLimit] = useState(null); // { retryAt: number | null }
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!rateLimit?.retryAt) return undefined;
+    const timer = setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      if (t >= rateLimit.retryAt) setRateLimit(null);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [rateLimit]);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+    const next = { ...formData, [name]: value };
+    setFormData(next);
+    // Hatalı alan düzeltildikçe hatayı canlı olarak kaldır
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => {
+        const { [name]: _omit, ...rest } = prev;
+        const again = validate(next)[name];
+        return again ? { ...rest, [name]: again } : rest;
+      });
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    const errors = validate(formData);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
     setIsSubmitting(true);
     try {
       // Backend yalnızca şemadaki alanları kabul eder (extra="forbid").
       await contactApi.send(formData);
+      setSentName(formData.name.trim().split(' ')[0]);
       setSubmitted(true);
-      setFormData({ name: '', email: '', subject: '', message: '', website: '' });
+      setFormData(EMPTY_FORM);
     } catch (err) {
-      // getErrorMessage 401/404/409/422 ve 429'u tek noktadan ele alır.
-      setError(getErrorMessage(err, 'Mesaj gönderilemedi. Lütfen tekrar deneyin.'));
+      if (err.response?.status === 429) {
+        const retryAfter = Number(err.response.headers?.['retry-after']);
+        const t = Date.now();
+        setNow(t);
+        setRateLimit({ retryAt: Number.isFinite(retryAfter) && retryAfter > 0 ? t + retryAfter * 1000 : null });
+      }
+      setError(publicErrorMessage(err));
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const hasFieldErrors = Object.keys(fieldErrors).length > 0;
+  const locked = Boolean(rateLimit);
+  const stateLabel = submitted ? 'PACKET_LOGGED' : locked ? 'RATE_LIMITED' : hasFieldErrors ? 'HALT_ERRORS' : 'READY';
+  const stateColor = submitted ? 'text-brand-accent' : locked ? 'text-secondary-fixed' : hasFieldErrors ? 'text-error' : 'text-outline';
+
+  const fieldProps = (name) => ({
+    id: `contact-${name}`,
+    name,
+    value: formData[name],
+    onChange: handleChange,
+    disabled: locked || isSubmitting,
+    'aria-invalid': Boolean(fieldErrors[name]),
+    'aria-describedby': fieldErrors[name] ? `contact-${name}-error` : undefined,
+  });
+
   return (
-    <section id="contact" className="relative py-24 md:py-32 bg-black overflow-hidden">
-      {/* Background elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 -right-32 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-1/4 -left-32 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl"></div>
-      </div>
+    <section id="contact" aria-labelledby="contact-title" className="py-20 md:py-28 border-b border-brand-border">
+      <div className="max-w-4xl mx-auto px-4 md:px-6">
+        <div className="flex flex-col items-center mb-10 md:mb-14 text-center gap-6">
+          <FramedTitle id="contact-title">Contact Me</FramedTitle>
+          <p className="text-slate-400 text-base max-w-xl">
+            Have a project in mind or just want to chat about opportunities? I'm always excited to discuss new ideas and
+            collaborations.
+          </p>
+          <ZigzagDivider />
+        </div>
 
-      <div className="max-w-6xl mx-auto px-8 md:px-16 relative">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24">
-          {/* Left side - Info */}
-          <div>
-            <div className="inline-flex items-center gap-3 mb-6">
-              <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
-              <span className="text-blue-400 text-xs tracking-[0.3em] uppercase font-medium">Get in Touch</span>
-            </div>
+        {/* İletişim bilgileri */}
+        <ul className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8 font-mono text-label-mono">
+          <li>
+            <a
+              href={`mailto:${PROFILE.email}`}
+              className="flex items-center gap-3 min-h-14 px-4 py-3 border border-brand-border bg-brand-surface hover:border-brand-accent hover:text-brand-accent text-slate-300 transition-colors"
+            >
+              <Icon name="alternate_email" className="text-[20px] text-brand-accent" />
+              <span className="truncate normal-case">{PROFILE.email}</span>
+            </a>
+          </li>
+          <li className="flex items-center gap-3 min-h-14 px-4 py-3 border border-brand-border bg-brand-surface text-slate-300">
+            <Icon name="location_on" className="text-[20px] text-brand-accent" />
+            <span>{PROFILE.location}</span>
+          </li>
+          <li className="flex items-center gap-3 min-h-14 px-4 py-3 border border-brand-border bg-brand-surface text-emerald-400">
+            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>{PROFILE.availability}</span>
+          </li>
+        </ul>
 
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-6 tracking-tight leading-tight">
-              Let's Build
-              <span className="block gradient-text-accent">Something Great</span>
-            </h2>
-
-            <p className="text-gray-400 text-lg mb-10 max-w-md">
-              Have a project in mind or just want to chat about opportunities?
-              I'm always excited to discuss new ideas and collaborations.
-            </p>
-
-            {/* Contact info */}
-            <div className="space-y-6">
-              <a href="mailto:mehmetakif@example.com" className="flex items-center gap-4 group">
-                <div className="w-12 h-12 border border-gray-800 rounded-xl flex items-center justify-center group-hover:border-blue-400/50 group-hover:bg-blue-400/10 transition-all">
-                  <svg className="w-5 h-5 text-gray-500 group-hover:text-blue-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                  </svg>
-                </div>
-                <div>
-                  <p className="text-gray-500 text-xs tracking-wider uppercase">Email</p>
-                  <p className="text-white group-hover:text-blue-400 transition-colors">mehmetakif@example.com</p>
-                </div>
-              </a>
-
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 border border-gray-800 rounded-xl flex items-center justify-center">
-                  <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                </div>
-                <div>
-                  <p className="text-gray-500 text-xs tracking-wider uppercase">Location</p>
-                  <p className="text-white">Istanbul, Turkey</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 border border-gray-800 rounded-xl flex items-center justify-center">
-                  <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                </div>
-                <div>
-                  <p className="text-gray-500 text-xs tracking-wider uppercase">Availability</p>
-                  <p className="text-green-400">Open to opportunities</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Social links */}
-            <div className="mt-10 pt-10 border-t border-gray-800">
-              <p className="text-gray-500 text-xs tracking-wider uppercase mb-4">Find me on</p>
-              <div className="flex gap-4">
-                {[
-                  { name: 'GitHub', href: 'https://github.com', icon: 'M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z' },
-                  { name: 'LinkedIn', href: 'https://linkedin.com', icon: 'M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z' },
-                ].map((social) => (
-                  <a
-                    key={social.name}
-                    href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-12 h-12 border border-gray-800 rounded-xl flex items-center justify-center hover:border-white/30 hover:bg-white/5 transition-all group"
-                  >
-                    <svg className="w-5 h-5 text-gray-500 group-hover:text-white transition-colors" fill="currentColor" viewBox="0 0 24 24">
-                      <path fillRule="evenodd" d={social.icon} clipRule="evenodd" />
-                    </svg>
-                  </a>
-                ))}
-              </div>
-            </div>
+        <div
+          className={`bg-brand-surface border p-5 sm:p-8 md:p-10 shadow-2xl transition-colors ${
+            submitted ? 'border-brand-accent cyber-glow' : locked ? 'border-secondary-container' : hasFieldErrors ? 'border-error/70' : 'border-brand-border focus-within:border-brand-accent/60'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-outline-variant pb-3 mb-6">
+            <span className="font-mono text-title-tech text-brand-accent flex items-center gap-2">
+              <span aria-hidden="true" className={`w-2 h-2 ${submitted || !hasFieldErrors ? 'bg-brand-accent' : 'bg-error'}`}></span>
+              // MESSAGE
+            </span>
+            <span className={`font-mono text-label-mono uppercase tracking-wider ${stateColor}`}>{stateLabel}</span>
           </div>
 
-          {/* Right side - Form */}
-          <div className="relative">
-            {submitted ? (
-              <div className="h-full flex items-center justify-center">
-                <div className="text-center">
-                  <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-green-400/20 flex items-center justify-center">
-                    <svg className="w-10 h-10 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
-                  <h3 className="text-2xl font-bold text-white mb-2">Message Sent!</h3>
-                  <p className="text-gray-400">Thank you for reaching out. I'll get back to you soon.</p>
-                  <button
-                    onClick={() => setSubmitted(false)}
-                    className="mt-6 text-blue-400 text-sm tracking-wider hover:text-white transition-colors"
-                  >
-                    SEND ANOTHER MESSAGE
-                  </button>
+          {submitted ? (
+            <div role="status" className="space-y-6">
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
+                <div className="w-14 h-14 shrink-0 bg-surface-container-high border-2 border-brand-accent flex items-center justify-center cyber-glow">
+                  <Icon name="check_circle" filled className="text-brand-accent text-[32px]" />
+                </div>
+                <div>
+                  <h3 className="font-display text-headline-sm text-primary uppercase">Message sent!</h3>
+                  <p className="font-mono text-label-mono-xs text-outline uppercase tracking-widest mt-1">Delivered to inbox</p>
                 </div>
               </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-8">
-                {/* Honeypot: ekran dışı, gerçek kullanıcı görmez/doldurmaz */}
-                <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: 0 }}>
-                  <label>
-                    Website
-                    <input
-                      type="text"
-                      name="website"
-                      value={formData.website}
-                      onChange={handleChange}
-                      tabIndex={-1}
-                      autoComplete="off"
-                    />
-                  </label>
-                </div>
-
-                {error && (
-                  <div className="p-3 bg-red-500/10 text-red-400 text-sm border border-red-500/30 rounded-lg">
-                    {error}
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  {/* Name Field */}
-                  <div className="relative group">
-                    <input
-                      type="text"
-                      name="name"
-                      value={formData.name}
-                      onChange={handleChange}
-                      placeholder="Your Name"
-                      maxLength={50}
-                      className="w-full bg-transparent border-0 border-b border-gray-800 text-white placeholder-gray-600 py-4 px-0 focus:outline-none focus:border-blue-400 transition-colors text-base peer"
-                      required
-                    />
-                    <div className="absolute bottom-0 left-0 w-0 h-px bg-gradient-to-r from-blue-400 to-purple-400 transition-all duration-300 peer-focus:w-full"></div>
-                  </div>
-
-                  {/* Email Field */}
-                  <div className="relative">
-                    <input
-                      type="email"
-                      name="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      placeholder="Your Email"
-                      className="w-full bg-transparent border-0 border-b border-gray-800 text-white placeholder-gray-600 py-4 px-0 focus:outline-none focus:border-blue-400 transition-colors text-base peer"
-                      required
-                    />
-                    <div className="absolute bottom-0 left-0 w-0 h-px bg-gradient-to-r from-blue-400 to-purple-400 transition-all duration-300 peer-focus:w-full"></div>
-                  </div>
-                </div>
-
-                {/* Subject Field */}
-                <div className="relative">
+              <p className="text-body-md text-on-surface-variant leading-relaxed">
+                Thank you for reaching out{sentName ? `, ${sentName}` : ''}. I'll get back to you soon.
+              </p>
+              <button
+                type="button"
+                onClick={() => setSubmitted(false)}
+                className="w-full sm:w-auto min-h-11 px-6 py-2.5 bg-transparent border border-brand-accent text-brand-accent font-mono text-title-tech uppercase hover:bg-brand-accent hover:text-brand-black transition-all duration-150 active:scale-95 flex items-center justify-center gap-2"
+              >
+                <Icon name="replay" className="text-[18px]" />
+                Send another message
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} noValidate className="relative space-y-6">
+              {/* Honeypot: ekran dışı, gerçek kullanıcı görmez/doldurmaz */}
+              <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: 0 }}>
+                <label>
+                  Website
                   <input
                     type="text"
-                    name="subject"
-                    value={formData.subject}
+                    name="website"
+                    value={formData.website}
                     onChange={handleChange}
-                    placeholder="Subject"
-                    maxLength={50}
-                    className="w-full bg-transparent border-0 border-b border-gray-800 text-white placeholder-gray-600 py-4 px-0 focus:outline-none focus:border-blue-400 transition-colors text-base peer"
-                    required
+                    tabIndex={-1}
+                    autoComplete="off"
                   />
-                  <div className="absolute bottom-0 left-0 w-0 h-px bg-gradient-to-r from-blue-400 to-purple-400 transition-all duration-300 peer-focus:w-full"></div>
+                </label>
+              </div>
+
+              {locked ? (
+                <div className="border border-outline-variant bg-surface-container-low p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4" role="alert">
+                  <div className="flex items-start gap-3">
+                    <Icon name="hourglass_empty" className="text-secondary-fixed text-[24px]" />
+                    <div>
+                      <p className="font-mono text-title-tech text-on-surface normal-case">{error}</p>
+                      <p className="text-body-sm text-outline mt-1">The form is temporarily locked to prevent spam.</p>
+                    </div>
+                  </div>
+                  {rateLimit.retryAt ? (
+                    <div className="px-4 py-2 border border-outline-variant bg-surface-container-highest flex items-center gap-2 self-stretch md:self-auto justify-center">
+                      <span className="font-mono text-label-mono text-outline uppercase">Retry in</span>
+                      <span className="font-mono text-code-md text-brand-accent font-bold">
+                        {formatCooldown(rateLimit.retryAt - now)}
+                      </span>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRateLimit(null);
+                        setError('');
+                      }}
+                      className="min-h-11 px-4 border border-outline-variant text-on-surface font-mono text-label-mono uppercase hover:border-brand-accent hover:text-brand-accent"
+                    >
+                      Try again
+                    </button>
+                  )}
+                </div>
+              ) : error ? (
+                <Alert tone="error">{error}</Alert>
+              ) : hasFieldErrors ? (
+                <Alert tone="error">Please fix the highlighted fields.</Alert>
+              ) : null}
+
+              <div className={`space-y-6 ${locked ? 'opacity-40 select-none' : ''}`}>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <FormField id="contact-name" label="Name" required rail error={fieldErrors.name}>
+                    <input type="text" placeholder="Your name" autoComplete="name" maxLength={LIMITS.name} className={underlineInput(Boolean(fieldErrors.name))} {...fieldProps('name')} />
+                  </FormField>
+                  <FormField id="contact-email" label="Email" required rail error={fieldErrors.email}>
+                    <input type="email" placeholder="you@example.com" autoComplete="email" className={underlineInput(Boolean(fieldErrors.email))} {...fieldProps('email')} />
+                  </FormField>
                 </div>
 
-                {/* Message Field */}
-                <div className="relative">
+                <FormField id="contact-subject" label="Subject" required rail error={fieldErrors.subject}>
+                  <input type="text" placeholder="What is it about?" maxLength={LIMITS.subject} className={underlineInput(Boolean(fieldErrors.subject))} {...fieldProps('subject')} />
+                </FormField>
+
+                <FormField
+                  id="contact-message"
+                  label="Message"
+                  required
+                  rail
+                  error={fieldErrors.message}
+                  aside={
+                    <span className="font-mono text-label-mono-xs text-outline">
+                      {formData.message.length}/{LIMITS.message}
+                    </span>
+                  }
+                >
                   <textarea
-                    name="message"
-                    value={formData.message}
-                    onChange={handleChange}
+                    rows={5}
                     placeholder="Tell me about your project..."
-                    rows={4}
-                    maxLength={1000}
-                    className="w-full bg-transparent border-0 border-b border-gray-800 text-white placeholder-gray-600 py-4 px-0 focus:outline-none focus:border-blue-400 transition-colors text-base resize-none peer"
-                    required
+                    maxLength={LIMITS.message}
+                    className={`${underlineInput(Boolean(fieldErrors.message))} resize-y`}
+                    {...fieldProps('message')}
                   />
-                  <div className="absolute bottom-0 left-0 w-0 h-px bg-gradient-to-r from-blue-400 to-purple-400 transition-all duration-300 peer-focus:w-full"></div>
-                </div>
+                </FormField>
+              </div>
 
-                {/* Submit Button */}
-                <div className="pt-6">
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full md:w-auto px-12 py-4 bg-white text-black font-medium rounded-full hover:bg-gray-100 transition-all hover:scale-105 hover:shadow-lg hover:shadow-white/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        SENDING...
-                      </>
-                    ) : (
-                      <>
-                        SEND MESSAGE
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                        </svg>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-4 border-t border-brand-border/60">
+                <span className="font-mono text-label-mono-xs text-outline">
+                  <span className="text-brand-accent">*</span> Required fields
+                </span>
+                <button
+                  type="submit"
+                  disabled={isSubmitting || locked}
+                  className="inline-flex items-center justify-center gap-4 min-h-12 px-10 py-3.5 bg-brand-accent text-black font-display font-semibold uppercase tracking-wider text-xs rounded hover:bg-brand-accent-hover transition-all shadow-[0_0_20px_rgba(0,240,255,0.3)] group disabled:bg-outline-variant disabled:text-on-surface-variant disabled:shadow-none disabled:cursor-not-allowed"
+                >
+                  <span aria-hidden="true" className="w-0.5 h-4 bg-current group-hover:scale-y-125 transition-transform"></span>
+                  {isSubmitting ? (
+                    <span className="flex items-center gap-2">
+                      <Icon name="progress_activity" className="text-[16px] animate-spin" /> Sending...
+                    </span>
+                  ) : locked ? (
+                    'Locked'
+                  ) : (
+                    'Send Message'
+                  )}
+                  <span aria-hidden="true" className="w-0.5 h-4 bg-current group-hover:scale-y-125 transition-transform"></span>
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </div>
     </section>

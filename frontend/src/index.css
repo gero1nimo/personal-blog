@@ -1,45 +1,255 @@
 @import "tailwindcss";
 
-/* Custom base styles */
-:root {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  line-height: 1.6;
+/* Stitch referans dosyaları sınıf taramasına girmesin */
+@source not "../designs";
+@source not "../prompt.md";
+
+/*
+ * Cyber-Engineering tema token'ları (designs/cyber_engineering_spec/DESIGN.md).
+ * Stitch tasarımlarındaki tailwind.config değerleri buraya Tailwind 4 @theme olarak taşındı.
+ */
+@theme {
+  /* Yazı aileleri: başlıklar Space Grotesk, gövde Inter, etiketler JetBrains Mono */
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Tipografi rolleri: font-<rol> + text-<rol> birlikte kullanılır */
+  --font-display-lg: var(--font-display);
+  --font-display-lg-mobile: var(--font-display);
+  --font-headline-lg: var(--font-display);
+  --font-headline-lg-mobile: var(--font-display);
+  --font-headline-md: var(--font-display);
+  --font-headline-sm: var(--font-display);
+  --font-title-tech: var(--font-mono);
+  --font-body-lg: var(--font-sans);
+  --font-body-md: var(--font-sans);
+  --font-body-sm: var(--font-sans);
+  --font-code-md: var(--font-mono);
+  --font-label-mono: var(--font-mono);
+  --font-label-mono-xs: var(--font-mono);
+
+  --text-display-lg: 48px;
+  --text-display-lg--line-height: 56px;
+  --text-display-lg--letter-spacing: -0.02em;
+  --text-display-lg--font-weight: 700;
+  --text-display-lg-mobile: 32px;
+  --text-display-lg-mobile--line-height: 40px;
+  --text-display-lg-mobile--letter-spacing: -0.02em;
+  --text-display-lg-mobile--font-weight: 700;
+  --text-headline-lg: 32px;
+  --text-headline-lg--line-height: 40px;
+  --text-headline-lg--letter-spacing: -0.01em;
+  --text-headline-lg--font-weight: 700;
+  --text-headline-lg-mobile: 24px;
+  --text-headline-lg-mobile--line-height: 32px;
+  --text-headline-lg-mobile--letter-spacing: -0.01em;
+  --text-headline-lg-mobile--font-weight: 700;
+  --text-headline-md: 22px;
+  --text-headline-md--line-height: 28px;
+  --text-headline-md--font-weight: 600;
+  --text-headline-sm: 18px;
+  --text-headline-sm--line-height: 24px;
+  --text-headline-sm--letter-spacing: 0.02em;
+  --text-headline-sm--font-weight: 600;
+  --text-title-tech: 13px;
+  --text-title-tech--line-height: 16px;
+  --text-title-tech--letter-spacing: 0.12em;
+  --text-title-tech--font-weight: 700;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-sm: 12px;
+  --text-body-sm--line-height: 16px;
+  --text-code-md: 13px;
+  --text-code-md--line-height: 18px;
+  --text-code-md--font-weight: 500;
+  --text-label-mono: 11px;
+  --text-label-mono--line-height: 14px;
+  --text-label-mono--letter-spacing: 0.06em;
+  --text-label-mono--font-weight: 600;
+  --text-label-mono-xs: 9px;
+  --text-label-mono-xs--line-height: 12px;
+  --text-label-mono-xs--letter-spacing: 0.08em;
+  --text-label-mono-xs--font-weight: 600;
+
+  /* Material renk rolleri (DESIGN.md frontmatter) */
+  --color-surface: #111317;
+  --color-surface-dim: #111317;
+  --color-surface-bright: #37393d;
+  --color-surface-container-lowest: #0c0e11;
+  --color-surface-container-low: #1a1c1f;
+  --color-surface-container: #1e2023;
+  --color-surface-container-high: #282a2d;
+  --color-surface-container-highest: #333538;
+  --color-surface-variant: #333538;
+  --color-surface-tint: #00dbe9;
+  --color-background: #111317;
+  --color-on-background: #e2e2e6;
+  --color-on-surface: #e2e2e6;
+  --color-on-surface-variant: #b9cacb;
+  --color-inverse-surface: #e2e2e6;
+  --color-inverse-on-surface: #2f3034;
+  --color-outline: #849495;
+  --color-outline-variant: #3b494b;
+  --color-primary: #dbfcff;
+  --color-on-primary: #00363a;
+  --color-primary-container: #00f0ff;
+  --color-on-primary-container: #006970;
+  --color-inverse-primary: #006970;
+  --color-primary-fixed: #7df4ff;
+  --color-primary-fixed-dim: #00dbe9;
+  --color-secondary: #c0c6da;
+  --color-on-secondary: #293040;
+  --color-secondary-container: #424959;
+  --color-on-secondary-container: #b1b8cc;
+  --color-secondary-fixed: #dce2f7;
+  --color-tertiary: #dcfcff;
+  --color-tertiary-container: #73ebf5;
+  --color-tertiary-fixed-dim: #5dd8e2;
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+  --color-warning: #f59e0b;
+
+  /*
+   * Yüzey katmanları ve çizgiler (DESIGN.md "Colors"). Ana sayfa tasarımının brand-* paleti
+   * neredeyse aynı değerleri kullandığı için tek bir brand-* setinde birleştirildi.
+   */
+  --color-brand-black: #0b0d10;
+  --color-brand-surface: #12161f;
+  --color-brand-surface-alt: #161b26;
+  --color-brand-raised: #1d2332;
+  --color-brand-border: #222938;
+  --color-brand-border-subtle: #191f2b;
+  --color-brand-accent: #00f0ff;
+  --color-brand-accent-hover: #38f8ff;
+  --color-brand-accent-dim: #00a3ad;
+  --color-brand-ink: #f0f4fc;
+  --color-brand-text-muted: #94a3b8;
+  --color-brand-faint: #4c5566;
+
+  /* Köşe yarıçapları (tasarımlardaki borderRadius) */
+  --radius: 0.25rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+
+  /* 8px ritmi (DESIGN.md "spacing") */
+  --spacing-gutter: 1rem;
+  --spacing-gutter-desktop: 1.5rem;
+  --spacing-margin: 1rem;
+  --spacing-margin-tablet: 1.5rem;
+  --spacing-margin-desktop: 2rem;
+
+  --animate-fade-in-up: fadeInUp 0.6s ease-out both;
+  --animate-blink: blink 1s step-end infinite;
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background-color: #000;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-brand-black);
+    color: #e2e8f0;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: var(--color-brand-accent);
+    color: #000;
+  }
+
+  /* Tüm etkileşimli öğelerde görünür cyan odak halkası */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-brand-accent);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-brand-black);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-brand-border);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-brand-accent-dim);
+  }
 }
 
-/* Custom scrollbar for dark theme */
-::-webkit-scrollbar {
-  width: 8px;
+/* Material Symbols ikon fontu (index.html'den yüklenir). components katmanında: text-[..] gibi utility'ler ezebilsin. */
+@layer components {
+  .material-symbols-outlined {
+    font-family: "Material Symbols Outlined";
+    font-weight: normal;
+    font-style: normal;
+    font-size: 1.25em;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    vertical-align: middle;
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+    user-select: none;
+    overflow: hidden;
+  }
 }
 
-::-webkit-scrollbar-track {
-  background: #111;
+@utility grid-bg {
+  background-size: 32px 32px;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
 }
 
-::-webkit-scrollbar-thumb {
-  background: #333;
-  border-radius: 4px;
+@utility engineering-grid {
+  background-size: 24px 24px;
+  background-image:
+    linear-gradient(to right, rgba(59, 73, 75, 0.15) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 73, 75, 0.15) 1px, transparent 1px);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #444;
+@utility framed-box {
+  border: 2px solid var(--color-brand-accent);
+  box-shadow: 0 0 15px rgba(0, 240, 255, 0.15);
 }
 
-/* Smooth scroll */
-html {
-  scroll-behavior: smooth;
+@utility cyber-glow {
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.25), inset 0 0 0 1px var(--color-brand-accent);
 }
 
-/* Animations */
+@utility cyan-bloom {
+  box-shadow: 0 0 8px var(--color-brand-accent);
+}
+
+@utility clip-diagonal {
+  clip-path: polygon(15% 0, 100% 0%, 100% 100%, 0% 100%);
+}
+
+@utility cyber-notch {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(30px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
@@ -47,154 +257,19 @@ html {
   }
 }
 
-@keyframes fadeIn {
-  from {
+@keyframes blink {
+  50% {
     opacity: 0;
   }
-  to {
-    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-}
-
-@keyframes slideInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes pulse-slow {
-  0%, 100% {
-    opacity: 0.4;
-  }
-  50% {
-    opacity: 0.8;
-  }
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
-@keyframes gradient-shift {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-.animate-fade-in-up {
-  animation: fadeInUp 0.8s ease-out forwards;
-}
-
-.animate-fade-in {
-  animation: fadeIn 1s ease-out forwards;
-}
-
-.animate-slide-in-left {
-  animation: slideInLeft 0.8s ease-out forwards;
-}
-
-.animate-slide-in-right {
-  animation: slideInRight 0.8s ease-out forwards;
-}
-
-.animate-pulse-slow {
-  animation: pulse-slow 4s ease-in-out infinite;
-}
-
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-
-.animation-delay-200 {
-  animation-delay: 0.2s;
-}
-
-.animation-delay-400 {
-  animation-delay: 0.4s;
-}
-
-.animation-delay-600 {
-  animation-delay: 0.6s;
-}
-
-.animation-delay-800 {
-  animation-delay: 0.8s;
-}
-
-/* Gradient text */
-.gradient-text {
-  background: linear-gradient(135deg, #fff 0%, #888 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.gradient-text-accent {
-  background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 50%, #f472b6 100%);
-  background-size: 200% 200%;
-  animation: gradient-shift 5s ease infinite;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* Glow effects */
-.glow {
-  box-shadow: 0 0 40px rgba(255, 255, 255, 0.1);
-}
-
-.glow-accent {
-  box-shadow: 0 0 60px rgba(96, 165, 250, 0.15);
-}
-
-/* Line decoration animation */
-.line-grow {
-  transition: width 0.3s ease;
-}
-
-.group:hover .line-grow {
-  width: 3rem;
-}
-
-/* Card hover lift */
-.card-hover {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.card-hover:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-}
-
-/* Selection color */
-::selection {
-  background: rgba(96, 165, 250, 0.3);
-  color: #fff;
 }

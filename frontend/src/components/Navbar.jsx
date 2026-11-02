@@ -1,118 +1,130 @@
-import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import Icon from './ui/Icon';
+import { PROFILE } from '../data/profile';
+import { initials } from '../utils/format';
+
+const navLinks = [
+  { to: '/about', label: 'About' },
+  { to: '/#skills', label: 'Skills', hash: true },
+  { to: '/portfolio', label: 'Portfolio' },
+  { to: '/blog', label: 'Blog' },
+];
+
+const linkBase =
+  "relative py-1 font-mono text-label-mono uppercase tracking-widest transition-colors after:content-[''] after:absolute after:bottom-0 after:left-0 after:h-0.5 after:bg-brand-accent after:transition-all";
 
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const location = useLocation();
 
-  const navLinks = [
-    { to: '/', label: 'Home' },
-    { to: '/about', label: 'About me' },
-    { to: '/portfolio', label: 'Portfolio' },
-    { to: '/blog', label: 'Blog' },
-  ];
-  
+  // Sayfa değişince mobil menüyü kapat
+  const [lastPath, setLastPath] = useState(location.pathname + location.hash);
+  if (lastPath !== location.pathname + location.hash) {
+    setLastPath(location.pathname + location.hash);
+    setIsMenuOpen(false);
+  }
 
-  const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
+  // Menü açıkken Escape ile kapanır ve arka plan kaydırılmaz
+  useEffect(() => {
+    if (!isMenuOpen) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setIsMenuOpen(false);
+    document.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isMenuOpen]);
+
+  const desktopClass = ({ isActive }, hash) => {
+    const active = hash ? location.pathname === '/' && location.hash === '#skills' : isActive;
+    return `${linkBase} ${
+      active ? 'text-brand-accent after:w-full' : 'text-slate-300 hover:text-brand-accent after:w-0 hover:after:w-full'
+    }`;
+  };
 
   return (
-    <nav className="bg-black border-b border-gray-800 sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-8">
-        <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <Link to="/" className="flex items-center">
-            <div className="w-8 h-8 border border-white flex items-center justify-center">
-              <span className="text-white font-bold text-sm">MA</span>
-            </div>
-          </Link>
+    <>
+    <header className="sticky top-0 z-50 backdrop-blur-md bg-brand-black/80 border-b border-brand-border/60">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 md:h-20 flex items-center justify-between">
+        <Link to="/" className="flex items-center gap-3 group" aria-label={`${PROFILE.name} — Home`}>
+          <span className="w-10 h-10 border-2 border-brand-accent flex items-center justify-center font-display font-bold text-brand-accent text-lg tracking-wider group-hover:bg-brand-accent group-hover:text-black transition-all">
+            {initials(PROFILE.name)}
+          </span>
+          <span className="font-display font-semibold text-lg tracking-tight text-white hidden sm:inline uppercase">
+            {PROFILE.firstName}
+            <span className="text-brand-accent">.{PROFILE.lastName}</span>
+          </span>
+        </Link>
 
-          {/* Desktop Navigation */}
-          <div className="md:flex items-center space-x-8">
-            {navLinks.map((link) => (
+        <nav aria-label="Main" className="hidden md:flex items-center gap-8">
+          {navLinks.map((link) => (
+            <NavLink key={link.to} to={link.to} className={(state) => desktopClass(state, link.hash)}>
+              {link.label}
+            </NavLink>
+          ))}
+          <Link
+            to="/#contact"
+            className="px-6 py-2.5 rounded-full border border-brand-accent text-brand-accent font-display font-medium text-xs uppercase tracking-wider hover:bg-brand-accent hover:text-black transition-all shadow-[0_0_15px_rgba(0,240,255,0.2)]"
+          >
+            Contact Me
+          </Link>
+        </nav>
+
+        <button
+          type="button"
+          onClick={() => setIsMenuOpen((open) => !open)}
+          className="md:hidden w-11 h-11 flex items-center justify-center border border-brand-border text-brand-ink hover:border-brand-accent hover:text-brand-accent transition-colors"
+          aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={isMenuOpen}
+          aria-controls="mobile-menu"
+        >
+          <Icon name={isMenuOpen ? 'close' : 'menu'} className="text-[24px]" />
+        </button>
+      </div>
+    </header>
+
+      {/* Menü header'ın dışında: header'daki backdrop-blur, fixed öğeler için kapsayıcı blok oluşturur */}
+      {isMenuOpen && (
+        <nav
+          id="mobile-menu"
+          aria-label="Mobile"
+          className="md:hidden fixed inset-x-0 top-16 bottom-0 z-40 bg-brand-black border-t border-brand-border grid-bg overflow-y-auto"
+        >
+          <div className="px-4 py-6 flex flex-col">
+            <span className="font-mono text-label-mono-xs text-outline uppercase tracking-widest mb-3">
+              // NAVIGATION
+            </span>
+            {[{ to: '/', label: 'Home' }, ...navLinks].map((link, index) => (
               <NavLink
                 key={link.to}
                 to={link.to}
+                end={link.to === '/'}
                 className={({ isActive }) =>
-                  `text-sm font-medium tracking-wider transition-colors duration-200 ${
-                    isActive
-                      ? 'text-white'
-                      : 'text-gray-500 hover:text-white'
+                  `flex items-center justify-between min-h-14 border-b border-brand-border font-display text-2xl transition-colors ${
+                    isActive && !link.hash ? 'text-brand-accent' : 'text-brand-ink hover:text-brand-accent'
                   }`
                 }
               >
-                {link.label}
+                <span>
+                  <span className="font-mono text-label-mono text-outline mr-3">0{index + 1}</span>
+                  {link.label}
+                </span>
+                <Icon name="arrow_forward" className="text-[20px]" />
               </NavLink>
             ))}
-            <a
-              href="/#contact"
-              className="px-6 py-2 bg-white text-black text-sm font-medium rounded-full hover:bg-gray-200 transition-colors"
+            <Link
+              to="/#contact"
+              className="mt-8 min-h-12 flex items-center justify-center rounded-full bg-brand-accent text-black font-display font-semibold uppercase tracking-wider shadow-[0_0_20px_rgba(0,240,255,0.3)]"
             >
-              CONTACT ME
-            </a>
+              Contact Me
+            </Link>
           </div>
-
-          {/* Mobile Menu Button */}
-          <button
-            onClick={toggleMenu}
-            className="md:hidden p-2 text-white"
-            aria-label="Toggle menu"
-          >
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              {isMenuOpen ? (
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              ) : (
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 6h16M4 12h16M4 18h16"
-                />
-              )}
-            </svg>
-          </button>
-        </div>
-
-        {/* Mobile Navigation */}
-        {isMenuOpen && (
-          <div className="md:hidden py-4 border-t border-gray-800">
-            <div className="flex flex-col space-y-3">
-              {navLinks.map((link) => (
-                <NavLink
-                  key={link.to}
-                  to={link.to}
-                  onClick={() => setIsMenuOpen(false)}
-                  className={({ isActive }) =>
-                    `px-3 py-2 text-base font-medium tracking-wider ${
-                      isActive
-                        ? 'text-white'
-                        : 'text-gray-500 hover:text-white'
-                    }`
-                  }
-                >
-                  {link.label}
-                </NavLink>
-              ))}
-              <a
-                href="/#contact"
-                onClick={() => setIsMenuOpen(false)}
-                className="mx-3 bg-white text-black px-4 py-2 rounded-full text-base font-medium text-center hover:bg-gray-200 transition-colors"
-              >
-                CONTACT ME
-              </a>
-            </div>
-          </div>
-        )}
-      </div>
-    </nav>
+        </nav>
+      )}
+    </>
   );
 };
 

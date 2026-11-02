@@ -1,2 +1,5 @@
+.vscode
+.claude
+
 .idea/
-.vscode/
+.idea/*

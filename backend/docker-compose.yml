@@ -15,6 +15,32 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  app:
+    build: .
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://portfolio:portfolio_dev@db:5432/portfolio_db
 
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully    
+  
+  migrate:
+    build: .
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://portfolio:portfolio_dev@db:5432/portfolio_db
+
+    env_file:
+      - .env
+    command: alembic upgrade head
+    depends_on:
+      db:
+        condition: service_healthy
 volumes:
   pgdata:

@@ -1,0 +1,14 @@
+.idea/
+.pytest_cache/
+
+dev.db
+dev.db.bak
+requirements-dev.in
+requirements-dev.txt
+
+v1_db.db
+
+.env
+.env.example
+myvenv/
+DOCKER_NOTES.md

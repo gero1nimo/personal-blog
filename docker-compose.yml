@@ -1,0 +1,80 @@
+# "DEĞİŞTİ" yazan yerler eski halinden farklı. Eski hali: docker-compose.eski.yml
+#
+# PORTLAR, kısaca:
+#   ports: "SOL:SAĞ"
+#     SOL = Windows'taki port. Tarayıcın ve sen buradan girersiniz.
+#     SAĞ = container'ın içindeki port. Uygulama burayı dinler.
+#   Container'lar birbirine giderken "ports" kullanmaz: servis_adı:SAĞ
+
+# DEĞİŞTİ: eklendi. Yazmazsan proje adı klasörden gelir (personal-blog) ve
+# boş bir volume açılır. Eski verin "backend_pgdata" içinde.
+name: backend
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: portfolio
+      POSTGRES_PASSWORD: portfolio_dev
+      POSTGRES_DB: portfolio_db
+    ports:
+      # Kim kullanır?  Sen, Windows'tan: localhost:5433
+      # Silersem?      app çalışmaya devam eder, Windows'tan DB'ye bağlanamazsın.
+      # Sunucuda?      Olmamalı, DB'yi internete açar.
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portfolio -d portfolio_db" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: ./backend            # DEĞİŞTİ: "backend/." ile aynı anlam, sadece daha okunaklı
+    restart: always
+    ports:
+      # Kim kullanır?  Tarayıcın: localhost:8000/docs
+      # Silersem?      app çalışır ama tarayıcı ulaşamaz.
+      # "9000:8000" olsa: tarayıcıda localhost:9000/docs açarsın, içeride hiçbir şey değişmez.
+      - "8000:8000"
+    environment:
+      # db   = yukarıdaki servisin adı
+      # 5432 = "5433:5432"nin SAĞ tarafı, çünkü app Docker'ın içinden gidiyor
+      - DATABASE_URL=postgresql+asyncpg://portfolio:portfolio_dev@db:5432/portfolio_db
+    env_file:
+      - backend/.env
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  migrate:
+    build: ./backend            # DEĞİŞTİ: "/backend/." diskin kökünü arıyordu
+    # ports yok: migrate'e kimse bağlanmaz, o db'ye gider. Dışarı ÇIKMAK için port gerekmez.
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://portfolio:portfolio_dev@db:5432/portfolio_db
+    env_file:
+      - backend/.env
+    command: alembic upgrade head
+    depends_on:
+      db:
+        condition: service_healthy
+
+
+  frontend: 
+    build: ./frontend
+    restart: always
+    env_file:
+      - frontend/.env
+    ports:
+      - "3000:80"
+
+    depends_on:
+      app:
+        condition: service_started
+
+volumes:
+  pgdata:

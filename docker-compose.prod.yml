@@ -1,0 +1,8 @@
+
+name: backend
+
+services:
+
+  frontend: 
+    ports:
+      - "80:80"

@@ -88,15 +88,19 @@ const About = () => {
             </div>
           </div>
 
-          {/* Portre kartı: profil görseli olmadığı için baş harfli nötr blok */}
+          {/* Portre kartı: fotoğraf yoksa baş harfler gösterilir */}
           <div className="lg:col-span-5 flex flex-col items-center">
             <div className="relative w-full max-w-md border border-outline-variant bg-surface-container-lowest p-3">
               <CornerBrackets size="w-2.5 h-2.5" inset="-top-1 -left-1 -right-1 -bottom-1" />
               <div className="relative overflow-hidden border border-outline-variant aspect-square bg-linear-to-br from-brand-surface-alt via-brand-surface to-brand-black flex items-center justify-center">
                 <div aria-hidden="true" className="absolute inset-0 engineering-grid opacity-70"></div>
-                <span aria-hidden="true" className="relative font-display text-[96px] md:text-[120px] font-bold text-brand-accent/80 leading-none">
-                  {initials(PROFILE.name)}
-                </span>
+                {PROFILE.photo ? (
+                  <img src={PROFILE.photo} alt={PROFILE.name} width="960" height="960" className="absolute inset-0 w-full h-full object-cover" />
+                ) : (
+                  <span aria-hidden="true" className="relative font-display text-[96px] md:text-[120px] font-bold text-brand-accent/80 leading-none">
+                    {initials(PROFILE.name)}
+                  </span>
+                )}
                 <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 bg-surface-container-lowest/90 border border-outline-variant px-3 py-2 backdrop-blur-sm">
                   <div className="flex items-center gap-2 min-w-0">
                     <span aria-hidden="true" className="w-2 h-2 shrink-0 rounded-full bg-brand-accent animate-pulse shadow-[0_0_8px_#00f0ff]"></span>

@@ -26,6 +26,7 @@ const Hero = () => {
   const lastName = rest.join(' ');
   // Profil ucu "available_for_hire" döndürmüyorsa, sitenin genel mesajı geçerli: fırsatlara açık
   const available = profile?.available_for_hire ?? true;
+  const photo = profile?.profile_image || PROFILE.photo;
 
   return (
     <section
@@ -69,13 +70,13 @@ const Hero = () => {
 
           <div className="relative w-72 sm:w-80 h-96 border border-brand-border bg-brand-surface rounded-2xl overflow-hidden shadow-2xl flex flex-col items-center justify-end group">
             <div aria-hidden="true" className="absolute -top-12 -right-12 w-48 h-48 bg-brand-accent/10 rounded-full blur-xl"></div>
-            <div className="absolute top-4 left-4 font-mono text-[10px] text-brand-accent tracking-widest uppercase">
+            <div className="absolute z-10 top-4 left-4 font-mono text-[10px] text-brand-accent tracking-widest uppercase">
               ID // PORTFOLIO — {new Date().getFullYear()}
             </div>
 
-            {profile?.profile_image ? (
+            {photo ? (
               <img
-                src={profile.profile_image}
+                src={photo}
                 alt={name}
                 className="absolute inset-0 w-full h-full object-cover transition-transform group-hover:scale-105 duration-300"
               />

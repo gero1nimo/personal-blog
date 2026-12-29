@@ -2,6 +2,7 @@
 
 **Proje:** `personal-blog/backend` — FastAPI ile kişisel portfolyo & blog backend'i
 **Hazırlanma tarihi:** 18 Ağustos 2026
+**Son güncelleme:** 29 Aralık 2026 — site yayında; güncel durum ve sıradaki işler için [Bölüm 8](#8-canlıya-çıkış-sonrası-29-aralık-2026-eki)
 **Süre:** 14 gün (18 Ağustos – 31 Ağustos 2026), yoğun tempo (~20+ sa/hafta)
 **Hedef stack:** FastAPI · SQLModel · SQLAlchemy (async) · Alembic · PostgreSQL · Docker · DigitalOcean Droplet
 
@@ -368,6 +369,135 @@ Bugün (18 Ağustos) yapılacak ilk üç şey, sırasıyla:
 3. Boş bir klasöre klonlayıp `pip install -r requirements.txt` + `uvicorn app.main:app` ile gerçekten kurulabildiğini doğrula.
 
 Bu üçü bitmeden Faz 1'e geçme — sonraki her faz bunların üzerine kuruluyor.
+
+---
+
+## 8. Canlıya Çıkış Sonrası (29 Aralık 2026 eki)
+
+Bölüm 1–7, Ağustos'taki ilk plandır ve tarihçe olarak olduğu gibi duruyor. Bu bölüm güncel durumu ve sıradaki işleri anlatır.
+
+### 8.1 Güncel durum
+
+Site 29 Aralık 2026'da 4 GB RAM'li bir droplet'te HTTPS ile yayına alındı; admin girişi çalışıyor.
+
+```
+Ziyaretçi → üst nginx (droplet'in kendisinde, 80/443, certbot)
+              → 127.0.0.1:3000 → frontend konteyneri (nginx)
+                                   ├── /      → React dosyaları
+                                   └── /api/  → app:8000 → db:5432
+```
+
+**Faz 7'de plandan sapmalar**
+
+| # | Planlanan | Yapılan | Kalan |
+|---|---|---|---|
+| 7.1 | Multi-stage Dockerfile, non-root | `python:3.12-slim`, tek aşama. Frontend imajı multi-stage (node → nginx) | `app` hâlâ root çalışıyor, `USER` ekle |
+| 7.2 | `api` + `db` + `caddy` | `db` + `migrate` + `app` + `frontend`, compose dosyaları repo kökünde. Caddy yerine nginx | — |
+| 7.3 | Entrypoint'te migration | Ayrı `migrate` servisi; `app` onun başarıyla bitmesini bekliyor | — |
+| 7.4 | `/health`, JSON log, request-id | Yapılmadı | Tamamı |
+| 7.5 | Droplet hazırlığı | Docker ve proje kurulu. 4 GB RAM için swap gerekmedi | `ufw` durumunu, non-root deploy kullanıcısını ve SSH ayarlarını doğrula |
+| 7.6 | Caddy ile HTTPS | Üst nginx + certbot | — |
+| 7.7 | CORS, `/docs` kapalı | nginx sadece `/api/`'yi ilettiği için `/docs` dışarıdan açılmıyor | Sunucudaki `CORS_ORIGINS`'in gerçek domain olduğunu doğrula |
+| 7.8 | Günlük `pg_dump` | Yapılmadı | Tamamı |
+
+### 8.2 Yeni bulgular
+
+**B-23 (Blocker) — Canlı sitede yer tutucu CV bilgileri görünüyor**
+Backend'de profil ucu olmadığı için bütün kişisel bilgiler `frontend/src/data/profile.js`'te sabit. İçerik örnek veri gibi duruyor: `mehmetakif@example.com`, kullanıcı adı olmayan GitHub/LinkedIn bağlantıları, "Tech Solutions Inc." gibi şirketler, üniversiteler ve "10+ Happy Clients" gibi rakamlar. Site yayında olduğu için ziyaretçi bunları gerçek özgeçmiş sanır, iletişim bağlantıları da sana ulaşmaz.
+
+**B-24 (Yüksek) — Profil ve CV içeriği yönetilemiyor**
+`Profile` modeli planlanmıştı (`models/readme.md`) ama faz listesine hiç girmedi. Her değişiklik kod düzenleyip yeniden yayınlamayı gerektiriyor. `profileApi.get()` bilerek `null` dönüyor.
+
+**B-25 (Orta) — "Download resume" butonu hiçbir yere gitmiyor**
+`About.jsx` içinde bağlantı `href="#"`.
+
+**B-26 (Orta) — Rate limiter bütün ziyaretçileri tek kişi sayıyor**
+Limit, `app`'e bağlanan IP'ye göre sayılıyor; o IP artık hep frontend nginx'inin adresi. Yani iletişim formundaki 5/dakika ve 30/saat sınırı kişi başına değil, **bütün site için toplam**. Uvicorn varsayılan olarak yalnızca `127.0.0.1`'den gelen `X-Forwarded-For` başlığına güveniyor.
+
+### 8.3 Faz 9 — Profil ve CV Modülü · ~14,75 sa
+
+Eforlar, Faz 4 ve 5'teki benzer görevlere bakılarak tahmin edildi.
+
+| # | Görev | Efor | Bağımlılık | Kapattığı |
+|---|---|---|---|---|
+| 9.1 | **Önce bu:** `profile.js`'teki yer tutucuları gerçek bilgilerinle değiştir, emin olmadığın rakam ve kayıtları sil, yayına al | 1 sa | — | B-23 |
+| 9.2 | `Profile`, `Experience`, `Education` modelleri + migration | 2 sa | — | B-24 |
+| 9.3 | `Create` / `Update` / `Read` şemaları ve repository'ler (mevcut `APIModel`, `ReadModel`, `BaseRepository` kalıbıyla) | 2 sa | 9.2 | B-24 |
+| 9.4 | Public `GET /api/v1/profile/`: profil + deneyim + eğitim tek yanıtta | 1 sa | 9.3 | B-24 |
+| 9.5 | Admin uçları: `PUT /admin/profile/`, `/admin/experiences` ve `/admin/educations` için CRUD | 1,5 sa | 9.3 | B-24 |
+| 9.6 | `test_profile.py`: token'sız yazma → 401, profil yokken 404, sıralama, tarih doğrulaması, ikinci profil oluşmaması | 1,5 sa | 9.4, 9.5 | — |
+| 9.7 | CV PDF'i: ImageKit'e yükle, adresini `resume_url`'de tut, butonu bağla; adres boşsa butonu gösterme | 1 sa | 9.5 | B-25 |
+| 9.8 | Frontend'i API'ye bağla: `profileApi`, Hero, About, Navbar, Footer, iletişim ve sosyal bağlantılar | 2 sa | 9.4 | B-24 |
+| 9.9 | Admin panelinde profil / deneyim / eğitim sayfası | 2,5 sa | 9.5 | B-24 |
+| 9.K | Kontrol: panelden değişen bilgi, yeniden yayınlamadan sitede görünüyor | 15 dk | 9.8, 9.9 | — |
+
+**Önerilen alanlar**
+
+| Model | Alanlar |
+|---|---|
+| `Profile` (tek satır) | `name`, `role`, `tagline`, `bio`, `email`, `location`, `availability`, `available_for_hire`, `github_url`, `linkedin_url`, `profile_image`, `resume_url`, `skill_groups` (JSON) |
+| `Experience` | `company`, `role`, `description`, `start_date`, `end_date` (boş = devam ediyor) |
+| `Education` | `school`, `degree`, `description`, `start_date`, `end_date` |
+
+**Tasarım kararları (öneri)**
+
+- **Deneyim ve eğitim ayrı tablo, beceriler JSON.** İlk ikisi tek tek eklenip sıralanır; beceriler hep birlikte okunup yazılır.
+- **`"2022 - Present"` metni yerine gerçek tarihler.** Sıralama `start_date DESC` ile çözülür, "Present" yazısını frontend üretir.
+- **Tek profil.** Admin tarafında `POST` yok, sadece `PUT`: kayıt yoksa oluşturur, varsa günceller.
+- **`QUICK_STATS` ve `VALUES` şimdilik frontend'de kalabilir,** ama sadece doğru bilgiler durmalı.
+
+**Dikkat**
+
+- `Hero` ve `SocialLinks` alanları snake_case okuyor (`available_for_hire`, `github_url`), API ise camelCase dönüyor (`availableForHire`, `githubUrl`). 9.8'de frontend tarafı güncellenmeli.
+- API'ye geçince eski sabit değerler yedek olarak **kalmamalı**; API hata verirse yanlış bilgi yerine sade bir boş durum görünsün.
+- Public uç ve CV PDF'i herkese açık. Telefon, ev adresi, doğum tarihi gibi bilgileri koyma.
+
+### 8.4 Canlı ortam işleri
+
+| # | Görev | Efor | Kapattığı |
+|---|---|---|---|
+| 7.8 | Günlük `pg_dump` + geri yükleme denemesi. Yedeğin bir kopyası **droplet dışında** dursun | 1 sa | — |
+| 7.9 | Rate limiter'a gerçek ziyaretçi IP'sini ulaştır | 1 sa | B-26 |
+| 7.1 | `app` imajına `USER` ekle | 2 saatlik görevin kalanı | — |
+| 7.4 | `/health`, log, request-id | 1,5 sa | B-13 |
+
+**7.9 için iki adım birlikte yapılmalı:**
+
+1. Prod compose'da `app`'e `FORWARDED_ALLOW_IPS` ver ki uvicorn, frontend nginx'inden gelen başlığa güvensin. `*` kullanmak yalnızca `app`'in dışarı açık portu olmadığı için kabul edilebilir.
+2. Üst nginx'te `X-Forwarded-For` değerini `$proxy_add_x_forwarded_for` yerine `$remote_addr` yap. Uvicorn `*` ayarında listedeki **ilk** adresi alır; eski haliyle ziyaretçi bu başlığı kendisi gönderip sınırı aşabilir.
+
+Kontrol: `docker compose ... logs app` çıktısında farklı ağlardan gelen istekler farklı IP göstermeli.
+
+### 8.5 Önerilen sıra
+
+1. **9.1** — canlıdaki yanlış bilgiler
+2. **7.8** — yazıların şu an tek kopyası droplet'te
+3. **7.9** — iletişim formu
+4. **Faz 9'un kalanı** (9.2 → 9.K)
+5. **7.1, 7.4, Faz 8** — sertleştirme ve CI
+
+### 8.6 Sunucu işletim notları
+
+Komutlar droplet'te, repo kökünde çalıştırılır.
+
+```bash
+# Güncelleme (migration'lar kendiliğinden çalışır)
+git pull
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+
+# Elle yedek
+docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T db \
+  sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > ~/blog-$(date +%F).sql
+
+# Admin oluşturma / parola yenileme
+docker compose -f docker-compose.yml -f docker-compose.prod.yml exec app python -m scripts.create_admin
+```
+
+- **Sunucuda düz `docker compose up` çalıştırma.** `docker-compose.override.yml` de okunur ve Postgres dahil lokal portlar dışarı açılır. Docker'ın açtığı portları `ufw` engellemeyebilir.
+- **`down -v` veritabanını siler.**
+- **İki `.env` var:** kökteki DB bilgileri için, `backend/.env` uygulama ayarları için. İkisi de git'te yok, sunucuda elle oluşturulur.
+- **`POSTGRES_PASSWORD` yalnızca volume ilk oluşurken geçerlidir;** sonradan `.env`'de değiştirmek DB parolasını değiştirmez, bağlantıyı bozar.
+- **Tabloları değiştiren her güncellemeden önce yedek al.**
 
 ---
 

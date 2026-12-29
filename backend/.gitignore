@@ -15,3 +15,5 @@ requirements-dev.txt
 
 v1_db.db
 dev.db.bak
+.coverage
+app/*.pyc

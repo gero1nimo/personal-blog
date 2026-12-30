@@ -5,7 +5,7 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 class BaseModel(SQLModel):
-    id: int = Field(default=None, primary_key = True, unique=True)
+    id: int = Field(default=None, primary_key = True)
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_type=DateTime(timezone=True), # type: ignore

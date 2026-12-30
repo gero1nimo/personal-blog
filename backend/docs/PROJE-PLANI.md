@@ -8,7 +8,31 @@
 
 ---
 
+## Durum Özeti (30 Aralık 2026)
+
+İşaretler koda bakılarak kondu; 216 test geçiyor. Sunucuyla ilgili bilgiler, yayına alırken doğrulananlara dayanıyor.
+
+✅ yapıldı · 🟡 kısmen · ❌ yapılmadı · ⏭️ bilerek atlandı
+
+| Faz | ✅ | 🟡 | ❌ | ⏭️ | Kalan |
+|---|---|---|---|---|---|
+| 0 — Temizlik ve zemin | 7 | 1 | 0 | 0 | 0.7: `models/readme.md` ve `schemas/readme.md` eski kalmış |
+| 1 — Router, şema, repository | 7 | 1 | 0 | 0 | 1.6: `get_by_slug` hâlâ `BaseRepository` içinde de duruyor |
+| 2 — Test altyapısı | 2 | 0 | 0 | 0 | — |
+| 3 — Alembic + PostgreSQL | 4 | 0 | 0 | 0 | — |
+| 4 — Blog modülü | 5 | 0 | 0 | 0 | — |
+| 5 — Admin auth | 7 | 0 | 0 | 0 | — |
+| 6 — Medya + iletişim | 6 | 0 | 0 | 1 | 6.6 e-posta bildirimi bilerek atlandı |
+| 7 — Docker + droplet | 3 | 3 | 3 | 0 | 7.1 `USER`, 7.4 `/health` + log, 7.5 ve 7.7 sunucu kontrolleri, 7.8 yedek, 7.9 rate limiter |
+| 8 — Kapanış | 0 | 1 | 3 | 0 | 8.1 CI, 8.2 kalan canlı denemeler, 8.3 README, 8.4 son kontrol |
+| 9 — Profil ve CV | 1 | 0 | 9 | 0 | 9.2 – 9.K: modülün tamamı |
+| **Toplam** | **42** | **6** | **15** | **1** | |
+
+---
+
 ## 1. Mevcut Durum Değerlendirmesi
+
+> Bu bölüm 18 Ağustos 2026 tarihli ilk denetimdir. Buradaki bulgulardan bugün açık kalanlar: **B-09** (kısmen), **B-13** (`exceptions.py`, `middleware.py`, `core/logger.py` boş) ve **B-20** (model/şema readme'leri eski).
 
 Kodun tamamı okundu ve uygulama izole bir ortamda gerçekten çalıştırılarak test edildi (bağımlılıklar kuruldu, `TestClient` ile endpoint'lere istek atıldı). Aşağıdaki bulgular varsayım değil, **doğrulanmış** sonuçlardır.
 
@@ -128,14 +152,14 @@ Bunlar kötü fikir olduğu için değil, **14 güne sığmadığı** için dı�
 
 Proje şu 8 madde sağlandığında "bitti" sayılır:
 
-1. Temiz bir klonda `docker compose up` ile API + Postgres sorunsuz ayağa kalkıyor.
-2. `pytest` yeşil; en az 20 test; projects, blog ve auth kapsanıyor.
-3. `/api/v1/projects` ve `/api/v1/blogs` için tam CRUD; okuma public, yazma admin-only.
-4. Token'sız yazma denemesi **401** dönüyor (testle doğrulanmış).
-5. Şema sıfırdan `alembic upgrade head` ile kuruluyor; kodda `create_all` çağrısı kalmadı.
-6. API droplet'te HTTPS ile canlı ve frontend gerçek API'den veri çekiyor.
-7. Depoda `.env`, `*.db` ve `myvenv/` takip edilmiyor.
-8. `GET /health` 200 dönüyor (DB bağlantısı dahil kontrol ediliyor).
+1. ✅ Temiz bir klonda `docker compose up` ile API + Postgres sorunsuz ayağa kalkıyor.
+2. ✅ `pytest` yeşil; en az 20 test; projects, blog ve auth kapsanıyor.
+3. ✅ `/api/v1/projects` ve `/api/v1/blogs` için tam CRUD; okuma public, yazma admin-only.
+4. ✅ Token'sız yazma denemesi **401** dönüyor (testle doğrulanmış).
+5. ✅ Şema sıfırdan `alembic upgrade head` ile kuruluyor; kodda `create_all` çağrısı kalmadı.
+6. ✅ API droplet'te HTTPS ile canlı ve frontend gerçek API'den veri çekiyor.
+7. ✅ Depoda `.env`, `*.db` ve `myvenv/` takip edilmiyor.
+8. ❌ `GET /health` 200 dönüyor (DB bağlantısı dahil kontrol ediliyor).
 
 ---
 
@@ -179,16 +203,16 @@ Efor tahminleri saat cinsindendir. Bağımlılık belirtilmişse o görev bitmed
 
 Yeni özelliğe geçmeden önce projenin **kurulabilir** hale gelmesi gerekiyor. Bu faz kısa ama sonraki her şeyi kilitler.
 
-| # | Görev | Efor | Kapattığı |
-|---|---|---|---|
-| 0.1 | `.gitignore`'u genişlet: `myvenv/`, `.venv/`, `*.db`, `__pycache__/`, `.env`, `.idea/`, `.vscode/`, `.pytest_cache/`, `.ruff_cache/` | 20 dk | B-03 |
-| 0.2 | `git rm -r --cached myvenv dev.db v1_db.db` ile takipten çıkar, commit'le | 20 dk | B-03 |
-| 0.3 | `requirements.txt`'i düzelt: `aiosqltite`→`aiosqlite`, `pydantic-settings` + `greenlet` ekle, `databases`'i çıkar, sürümleri pinle. Dev bağımlılıkları `requirements-dev.txt`'e ayır | 45 dk | B-02 |
-| 0.4 | `Settings`'i genişlet: `ENV`, `CORS_ORIGINS: list[str]`, `JWT_SECRET`, `JWT_ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES` | 45 dk | B-15 |
-| 0.5 | `.env.example` yaz (gerçek değer yok, sadece anahtarlar) | 20 dk | B-18 |
-| 0.6 | `core/security.py`'yi temizle: debug `print` ve ölü yorum bloğunu sil | 10 dk | B-01 |
-| 0.7 | `README.md`'yi UTF-8 olarak yeniden yaz; gerçek yapıyı, kurulum ve çalıştırma adımlarını anlat. `models/readme.md` ve `schemas/readme.md`'yi güncelle | 45 dk | B-17, B-20 |
-| 0.8 | `bug_report.json`'ı `docs/` altına arşivle veya sil (blocker'ları kapandı) | 10 dk | — |
+| # | Durum | Görev | Efor | Kapattığı |
+|---|---|---|---|---|
+| 0.1 | ✅ | `.gitignore`'u genişlet: `myvenv/`, `.venv/`, `*.db`, `__pycache__/`, `.env`, `.idea/`, `.vscode/`, `.pytest_cache/`, `.ruff_cache/` | 20 dk | B-03 |
+| 0.2 | ✅ | `git rm -r --cached myvenv dev.db v1_db.db` ile takipten çıkar, commit'le | 20 dk | B-03 |
+| 0.3 | ✅ | `requirements.txt`'i düzelt: `aiosqltite`→`aiosqlite`, `pydantic-settings` + `greenlet` ekle, `databases`'i çıkar, sürümleri pinle. Dev bağımlılıkları `requirements-dev.txt`'e ayır | 45 dk | B-02 |
+| 0.4 | ✅ | `Settings`'i genişlet: `ENV`, `CORS_ORIGINS: list[str]`, `JWT_SECRET`, `JWT_ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES` | 45 dk | B-15 |
+| 0.5 | ✅ | `.env.example` yaz (gerçek değer yok, sadece anahtarlar) | 20 dk | B-18 |
+| 0.6 | ✅ | `core/security.py`'yi temizle: debug `print` ve ölü yorum bloğunu sil | 10 dk | B-01 |
+| 0.7 | 🟡 | `README.md`'yi UTF-8 olarak yeniden yaz; gerçek yapıyı, kurulum ve çalıştırma adımlarını anlat. `models/readme.md` ve `schemas/readme.md`'yi güncelle | 45 dk | B-17, B-20 |
+| 0.8 | ✅ | `bug_report.json`'ı `docs/` altına arşivle veya sil (blocker'ları kapandı) | 10 dk | — |
 
 **Kontrol noktası:** Boş bir klasöre `git clone` → `pip install -r requirements.txt` → `uvicorn app.main:app` sorunsuz çalışıyor.
 
@@ -198,16 +222,16 @@ Yeni özelliğe geçmeden önce projenin **kurulabilir** hale gelmesi gerekiyor.
 
 Yeni model eklemeden önce mevcut Project modülünü doğru hale getir. Buradaki kalıplar Blog, User ve Contact için şablon olacak — yanlış kalıbı 4 kez tekrarlamaktansa bir kez düzelt.
 
-| # | Görev | Efor | Bağımlılık | Kapattığı |
-|---|---|---|---|---|
-| 1.1 | `api/v1/router.py` ve `api/router.py`'yi doldur; `main.py` tek bir `include_router(api_router, prefix="/api/v1")` yapsın. Wildcard import'u kaldır | 45 dk | Faz 0 | B-13, B-19 |
-| 1.2 | Şemaları ayır: `ProjectCreate` (id yok, slug var), `ProjectUpdate` (tüm alanlar `Optional`), `ProjectRead` (id, created_at, updated_at dahil). `ProjectBase`'i request body olmaktan çıkar | 1,5 sa | 1.1 | B-04, B-12 |
-| 1.3 | Tüm `response_model`'leri `ProjectRead` yap; table model'i API yüzeyinden çek | 30 dk | 1.2 | B-05 |
-| 1.4 | Alan adlarını `snake_case`'e çevir (`tech_stack`, `github_link`, `live_demo`) + Pydantic `alias_generator=to_camel, populate_by_name=True` ile JSON'da camelCase koru. Frontend bozulmaz | 1,5 sa | 1.2 | B-16 |
-| 1.5 | `BaseModel`'den `name`'i çıkar; `id`, `created_at`, `updated_at` bırak. `Project`'e kendi `name` alanını ekle | 45 dk | 1.2 | B-10, B-11 |
-| 1.6 | `get_by_slug`'ı `BaseRepository`'den çıkarıp `ProjectRepository(BaseRepository[Project])` içine taşı; `update`'i `exclude_unset=True` ile partial update destekler hale getir | 1 sa | 1.5 | B-07, B-09 |
-| 1.7 | `PUT`/`PATCH`/`DELETE` endpoint'lerini ekle; `Page[T]` generic sayfalama şeması (`items`, `total`, `page`, `size`) | 1,5 sa | 1.6 | B-07, B-21 |
-| 1.8 | `db_dependency`'ye `try/except/rollback` ekle | 20 dk | — | B-08 |
+| # | Durum | Görev | Efor | Bağımlılık | Kapattığı |
+|---|---|---|---|---|---|
+| 1.1 | ✅ | `api/v1/router.py` ve `api/router.py`'yi doldur; `main.py` tek bir `include_router(api_router, prefix="/api/v1")` yapsın. Wildcard import'u kaldır | 45 dk | Faz 0 | B-13, B-19 |
+| 1.2 | ✅ | Şemaları ayır: `ProjectCreate` (id yok, slug var), `ProjectUpdate` (tüm alanlar `Optional`), `ProjectRead` (id, created_at, updated_at dahil). `ProjectBase`'i request body olmaktan çıkar | 1,5 sa | 1.1 | B-04, B-12 |
+| 1.3 | ✅ | Tüm `response_model`'leri `ProjectRead` yap; table model'i API yüzeyinden çek | 30 dk | 1.2 | B-05 |
+| 1.4 | ✅ | Alan adlarını `snake_case`'e çevir (`tech_stack`, `github_link`, `live_demo`) + Pydantic `alias_generator=to_camel, populate_by_name=True` ile JSON'da camelCase koru. Frontend bozulmaz | 1,5 sa | 1.2 | B-16 |
+| 1.5 | ✅ | `BaseModel`'den `name`'i çıkar; `id`, `created_at`, `updated_at` bırak. `Project`'e kendi `name` alanını ekle | 45 dk | 1.2 | B-10, B-11 |
+| 1.6 | 🟡 | `get_by_slug`'ı `BaseRepository`'den çıkarıp `ProjectRepository(BaseRepository[Project])` içine taşı; `update`'i `exclude_unset=True` ile partial update destekler hale getir | 1 sa | 1.5 | B-07, B-09 |
+| 1.7 | ✅ | `PUT`/`PATCH`/`DELETE` endpoint'lerini ekle; `Page[T]` generic sayfalama şeması (`items`, `total`, `page`, `size`) | 1,5 sa | 1.6 | B-07, B-21 |
+| 1.8 | ✅ | `db_dependency`'ye `try/except/rollback` ekle | 20 dk | — | B-08 |
 
 **Kontrol noktası:** `/docs`'ta projects için 5 endpoint görünüyor; POST `id` istemiyor; PATCH tek alan güncelleyebiliyor.
 
@@ -217,10 +241,10 @@ Yeni model eklemeden önce mevcut Project modülünü doğru hale getir. Buradak
 
 Özelliklerden **önce** kuruluyor. 12 gün boyunca 4 modül ekleyeceksin; test yoksa her ekleme öncekini sessizce bozabilir.
 
-| # | Görev | Efor | Bağımlılık |
-|---|---|---|---|
-| 2.1 | `pytest`, `pytest-asyncio`, `httpx` ekle; `tests/conftest.py`: in-memory SQLite async engine, `AsyncClient` fixture, `app.dependency_overrides` ile session override | 2 sa | Faz 1 |
-| 2.2 | `test_projects.py`: create / list / get / update / delete + 404 + validation (422) + sayfalama testleri | 2 sa | 2.1 |
+| # | Durum | Görev | Efor | Bağımlılık |
+|---|---|---|---|---|
+| 2.1 | ✅ | `pytest`, `pytest-asyncio`, `httpx` ekle; `tests/conftest.py`: in-memory SQLite async engine, `AsyncClient` fixture, `app.dependency_overrides` ile session override | 2 sa | Faz 1 |
+| 2.2 | ✅ | `test_projects.py`: create / list / get / update / delete + 404 + validation (422) + sayfalama testleri | 2 sa | 2.1 |
 
 **Kontrol noktası:** `pytest` yeşil, en az 10 test.
 
@@ -230,12 +254,12 @@ Yeni model eklemeden önce mevcut Project modülünü doğru hale getir. Buradak
 
 Postgres'e geçişi **erken** yapıyoruz. Sebep: SQLite'ta çalışan `JSON` kolonu Postgres'te farklı davranabilir; bunu deployment gününde keşfetmek istemezsin.
 
-| # | Görev | Efor | Bağımlılık |
-|---|---|---|---|
-| 3.1 | `alembic init -t async alembic`; `env.py`'yi SQLModel metadata ve `settings.DATABASE_URL` ile bağla | 1,5 sa | Faz 1 |
-| 3.2 | İlk migration'ı üret; `init_db()` / `create_all` çağrısını `lifespan`'den kaldır | 1 sa | 3.1 |
-| 3.3 | `docker-compose.yml`'e `postgres:17-alpine` servisi ekle; `asyncpg` bağımlılığını ekle; `DATABASE_URL`'i env'den geçir | 1,5 sa | 3.2 |
-| 3.4 | Migration'ı ve tüm testleri Postgres'e karşı çalıştır; `JSON` → `JSONB` davranışını doğrula | 1 sa | 3.3 |
+| # | Durum | Görev | Efor | Bağımlılık |
+|---|---|---|---|---|
+| 3.1 | ✅ | `alembic init -t async alembic`; `env.py`'yi SQLModel metadata ve `settings.DATABASE_URL` ile bağla | 1,5 sa | Faz 1 |
+| 3.2 | ✅ | İlk migration'ı üret; `init_db()` / `create_all` çağrısını `lifespan`'den kaldır | 1 sa | 3.1 |
+| 3.3 | ✅ | `docker-compose.yml`'e `postgres:17-alpine` servisi ekle; `asyncpg` bağımlılığını ekle; `DATABASE_URL`'i env'den geçir | 1,5 sa | 3.2 |
+| 3.4 | ✅ | Migration'ı ve tüm testleri Postgres'e karşı çalıştır; `JSON` → `JSONB` davranışını doğrula | 1 sa | 3.3 |
 
 **Kontrol noktası:** Boş bir Postgres'te `alembic upgrade head` şemayı kuruyor; `pytest` hem SQLite hem Postgres'te yeşil.
 **Dikkat:** Faz 1 bitmeden bu fazı başlatma — tüm şema değişiklikleri ilk migration'a girsin, sonra 6 tane düzeltme migration'ı yazmak zorunda kalma.
@@ -244,13 +268,13 @@ Postgres'e geçişi **erken** yapıyoruz. Sebep: SQLite'ta çalışan `JSON` kol
 
 ### Faz 4 — Blog Modülü · Gün 5–6 (22–23 Ağu, hafta sonu) · ~8 sa
 
-| # | Görev | Efor | Bağımlılık |
-|---|---|---|---|
-| 4.1 | `Blog` modeli (tablo: `blogs`): `title`, `slug` (unique+index), `summary`, `content` (`sa_column=Column(Text)`), `cover_img_url`, `tags` (JSON), `is_published` (bool, `status` enum yerine), `featured`, `reading_time` (sunucu hesaplar) | 2 sa | Faz 3 |
-| 4.2 | `BlogCreate` / `BlogUpdate` / `BlogRead` şemaları; `python-slugify` ile Türkçe karakter → ASCII slug üretimi (ör. "Yazılım Mühendisliği" → `yazilim-muhendisligi`) | 1,5 sa | 4.1 |
-| 4.3 | `BlogRepository`: slug ile getir, yalnızca yayınlanmış (`is_published`) olanları listele, tag'e göre filtrele, `created_at DESC` sırala; liste için içeriksiz `BlogListItem` şeması | 1,5 sa | 4.2 |
-| 4.4 | `/api/v1/blogs` endpoint'leri: public list (sadece published), public get-by-slug, admin CRUD | 2 sa | 4.3 |
-| 4.5 | Alembic migration + `test_blogs.py` (yayınlanmamış yazının public listede görünmediğini de test et) | 1 sa | 4.4 |
+| # | Durum | Görev | Efor | Bağımlılık |
+|---|---|---|---|---|
+| 4.1 | ✅ | `Blog` modeli (tablo: `blogs`): `title`, `slug` (unique+index), `summary`, `content` (`sa_column=Column(Text)`), `cover_img_url`, `tags` (JSON), `is_published` (bool, `status` enum yerine), `featured`, `reading_time` (sunucu hesaplar) | 2 sa | Faz 3 |
+| 4.2 | ✅ | `BlogCreate` / `BlogUpdate` / `BlogRead` şemaları; `python-slugify` ile Türkçe karakter → ASCII slug üretimi (ör. "Yazılım Mühendisliği" → `yazilim-muhendisligi`) | 1,5 sa | 4.1 |
+| 4.3 | ✅ | `BlogRepository`: slug ile getir, yalnızca yayınlanmış (`is_published`) olanları listele, tag'e göre filtrele, `created_at DESC` sırala; liste için içeriksiz `BlogListItem` şeması | 1,5 sa | 4.2 |
+| 4.4 | ✅ | `/api/v1/blogs` endpoint'leri: public list (sadece published), public get-by-slug, admin CRUD | 2 sa | 4.3 |
+| 4.5 | ✅ | Alembic migration + `test_blogs.py` (yayınlanmamış yazının public listede görünmediğini de test et) | 1 sa | 4.4 |
 
 **Karar noktası:** Markdown'ı backend'de mi HTML'e çevireceksin? **Öneri: hayır.** Ham markdown dön, frontend render etsin. Daha esnek olur ve XSS sorumluluğu tek yerde toplanır.
 
@@ -258,15 +282,15 @@ Postgres'e geçişi **erken** yapıyoruz. Sebep: SQLite'ta çalışan `JSON` kol
 
 ### Faz 5 — Admin Auth (JWT) · Gün 7–8 (24–25 Ağu) · ~8 sa
 
-| # | Görev | Efor | Bağımlılık |
-|---|---|---|---|
-| 5.1 | `User` modeli: `email` (unique), `hashed_password`, `is_active`, `is_admin` + migration | 1 sa | Faz 3 |
-| 5.2 | `core/security.py`: `pwdlib[argon2]` ile hash/verify, `PyJWT` ile access token üret/çöz | 2 sa | 5.1 |
-| 5.3 | `POST /api/v1/auth/login`: `OAuth2PasswordRequestForm` → access token; `GET /auth/me` | 1,5 sa | 5.2 |
-| 5.4 | `dependencies.py` → `get_current_admin`: `OAuth2PasswordBearer` + token doğrulama + 401/403 | 1,5 sa | 5.3 |
-| 5.5 | Projects ve Blog'un tüm `POST`/`PUT`/`PATCH`/`DELETE` endpoint'lerini `Depends(get_current_admin)` ile koru; okuma public kalsın | 1 sa | 5.4 |
-| 5.6 | `scripts/create_admin.py`: env'den e-posta+parola alıp admin oluşturur. **Public register endpoint'i açma** | 30 dk | 5.2 |
-| 5.7 | `test_auth.py`: token'sız yazma → 401, geçersiz/süresi dolmuş token → 401, geçerli token → 200 | 1 sa | 5.5 |
+| # | Durum | Görev | Efor | Bağımlılık |
+|---|---|---|---|---|
+| 5.1 | ✅ | `User` modeli: `email` (unique), `hashed_password`, `is_active`, `is_admin` + migration | 1 sa | Faz 3 |
+| 5.2 | ✅ | `core/security.py`: `pwdlib[argon2]` ile hash/verify, `PyJWT` ile access token üret/çöz | 2 sa | 5.1 |
+| 5.3 | ✅ | `POST /api/v1/auth/login`: `OAuth2PasswordRequestForm` → access token; `GET /auth/me` | 1,5 sa | 5.2 |
+| 5.4 | ✅ | `dependencies.py` → `get_current_admin`: `OAuth2PasswordBearer` + token doğrulama + 401/403 | 1,5 sa | 5.3 |
+| 5.5 | ✅ | Projects ve Blog'un tüm `POST`/`PUT`/`PATCH`/`DELETE` endpoint'lerini `Depends(get_current_admin)` ile koru; okuma public kalsın | 1 sa | 5.4 |
+| 5.6 | ✅ | `scripts/create_admin.py`: env'den e-posta+parola alıp admin oluşturur. **Public register endpoint'i açma** | 30 dk | 5.2 |
+| 5.7 | ✅ | `test_auth.py`: token'sız yazma → 401, geçersiz/süresi dolmuş token → 401, geçerli token → 200 | 1 sa | 5.5 |
 
 **Kütüphane notu:** FastAPI'nin resmî dokümanı artık `python-jose` yerine **PyJWT**, `passlib` yerine **`pwdlib[argon2]`** kullanıyor. `passlib` uzun süredir bakımsız — internetteki eski tutorial'lara göre değil, resmî dokümana göre ilerle.
 **Güvenlik notu:** `JWT_SECRET`'ı `.env`'den al, asla repoya koyma. Refresh token bu kapsamda gereksiz — 60 dakikalık access token + yeniden login yeterli.
@@ -275,15 +299,15 @@ Postgres'e geçişi **erken** yapıyoruz. Sebep: SQLite'ta çalışan `JSON` kol
 
 ### Faz 6 — Medya (ImageKit) ve İletişim Formu · Gün 9–10 (26–27 Ağu) · ~8,5 sa
 
-| # | Görev | Efor | Bağımlılık |
-|---|---|---|---|
-| 6.1 | `imagekitio`'yu **sürüm pinleyerek** ekle; `IMAGEKIT_PUBLIC_KEY` / `PRIVATE_KEY` / `URL_ENDPOINT` ayarlarını `Settings`'e ekle | 30 dk | Faz 5 |
-| 6.2 | `services/media_service.py`: MIME ve boyut doğrulama (maks. 5 MB; jpeg/png/webp), ImageKit'e yükleme, dönen `url` + `file_id`'yi kaydetme | 2,5 sa | 6.1 |
-| 6.3 | `POST /api/v1/media/upload` (admin-only, `UploadFile`) ve `DELETE /api/v1/media/{file_id}` | 1,5 sa | 6.2 |
-| 6.4 | `ContactMessage` modeli (`name`, `email`, `subject`, `message`, `ip`, `is_read`) + migration | 45 dk | Faz 3 |
-| 6.5 | `POST /api/v1/contact`: `EmailStr` doğrulaması, honeypot alanı, `slowapi` ile IP başına rate limit (ör. 3/saat) | 1,5 sa | 6.4 |
-| 6.6 | E-posta bildirimi: `fastapi-mail` veya Resend API ile kendine bildirim; `BackgroundTasks` ile gönder (isteği bloklamasın) | 1,5 sa | 6.5 |
-| 6.7 | `GET /api/v1/contact` — admin-only mesaj listesi | 30 dk | 6.5 |
+| # | Durum | Görev | Efor | Bağımlılık |
+|---|---|---|---|---|
+| 6.1 | ✅ | `imagekitio`'yu **sürüm pinleyerek** ekle; `IMAGEKIT_PUBLIC_KEY` / `PRIVATE_KEY` / `URL_ENDPOINT` ayarlarını `Settings`'e ekle | 30 dk | Faz 5 |
+| 6.2 | ✅ | `services/media_service.py`: MIME ve boyut doğrulama (maks. 5 MB; jpeg/png/webp), ImageKit'e yükleme, dönen `url` + `file_id`'yi kaydetme | 2,5 sa | 6.1 |
+| 6.3 | ✅ | `POST /api/v1/media/upload` (admin-only, `UploadFile`) ve `DELETE /api/v1/media/{file_id}` | 1,5 sa | 6.2 |
+| 6.4 | ✅ | `ContactMessage` modeli (`name`, `email`, `subject`, `message`, `ip`, `is_read`) + migration | 45 dk | Faz 3 |
+| 6.5 | ✅ | `POST /api/v1/contact`: `EmailStr` doğrulaması, honeypot alanı, `slowapi` ile IP başına rate limit (ör. 3/saat) | 1,5 sa | 6.4 |
+| 6.6 | ⏭️ | E-posta bildirimi: `fastapi-mail` veya Resend API ile kendine bildirim; `BackgroundTasks` ile gönder (isteği bloklamasın) | 1,5 sa | 6.5 |
+| 6.7 | ✅ | `GET /api/v1/contact` — admin-only mesaj listesi | 30 dk | 6.5 |
 
 **Kritik SDK uyarısı:** `imagekitio` Python SDK'sının güncel sürümü **5.8.0** (14 Temmuz 2026) ve API yüzeyi tamamen değişti: artık `ImageKit(private_key=...)` + `client.files.upload(file=..., file_name=...)` şeklinde, ayrıca async client'ı var. İnternetteki 3.x/4.x örnekleri **çalışmaz**. Resmî dokümana bak, sürümü `requirements.txt`'te pinle.
 
@@ -295,16 +319,16 @@ Postgres'e geçişi **erken** yapıyoruz. Sebep: SQLite'ta çalışan `JSON` kol
 
 ### Faz 7 — Docker ve Droplet Deployment · Gün 11–13 (28–30 Ağu) · ~10,5 sa
 
-| # | Görev | Efor | Bağımlılık |
-|---|---|---|---|
-| 7.1 | Multi-stage `Dockerfile`: builder + `python:3.12-slim` runtime, non-root user, katman önbelleği için önce bağımlılıklar | 2 sa | Faz 6 |
-| 7.2 | `docker-compose.yml`: `api` + `db` (postgres, named volume) + `caddy` reverse proxy | 2 sa | 7.1 |
-| 7.3 | Entrypoint script: konteyner başlarken `alembic upgrade head` çalıştır | 1 sa | 7.2 |
-| 7.4 | `GET /health` (DB ping dahil) + `core/logging.py`'de JSON structured logging + `middleware.py`'de request-id | 1,5 sa | — |
-| 7.5 | Droplet hazırlığı: Docker + Compose kurulumu, `ufw` (22/80/443), swap, non-root deploy kullanıcısı, SSH key auth | 1,5 sa | — |
-| 7.6 | Domain yönlendirme + Caddy ile otomatik Let's Encrypt HTTPS | 1 sa | 7.5 |
-| 7.7 | `CORS_ORIGINS`'i gerçek frontend domain'ine ayarla; production'da `/docs` ve `/redoc`'u kapat veya auth arkasına al | 30 dk | 7.6 |
-| 7.8 | Günlük `pg_dump` yedeği (cron, 7 gün saklama) ve geri yükleme prosedürünü bir kez dene | 1 sa | 7.6 |
+| # | Durum | Görev | Efor | Bağımlılık |
+|---|---|---|---|---|
+| 7.1 | 🟡 | Multi-stage `Dockerfile`: builder + `python:3.12-slim` runtime, non-root user, katman önbelleği için önce bağımlılıklar | 2 sa | Faz 6 |
+| 7.2 | ✅ | `docker-compose.yml`: `api` + `db` (postgres, named volume) + `caddy` reverse proxy | 2 sa | 7.1 |
+| 7.3 | ✅ | Entrypoint script: konteyner başlarken `alembic upgrade head` çalıştır | 1 sa | 7.2 |
+| 7.4 | ❌ | `GET /health` (DB ping dahil) + `core/logging.py`'de JSON structured logging + `middleware.py`'de request-id | 1,5 sa | — |
+| 7.5 | 🟡 | Droplet hazırlığı: Docker + Compose kurulumu, `ufw` (22/80/443), swap, non-root deploy kullanıcısı, SSH key auth | 1,5 sa | — |
+| 7.6 | ✅ | Domain yönlendirme + Caddy ile otomatik Let's Encrypt HTTPS | 1 sa | 7.5 |
+| 7.7 | 🟡 | `CORS_ORIGINS`'i gerçek frontend domain'ine ayarla; production'da `/docs` ve `/redoc`'u kapat veya auth arkasına al | 30 dk | 7.6 |
+| 7.8 | ❌ | Günlük `pg_dump` yedeği (cron, 7 gün saklama) ve geri yükleme prosedürünü bir kez dene | 1 sa | 7.6 |
 
 **Kritik:** `.env` dosyasını droplet'e **git üzerinden değil**, `scp` ile veya elle taşı. Bir kez repoya girerse geçmişten temizlemek acı verici.
 
@@ -312,12 +336,12 @@ Postgres'e geçişi **erken** yapıyoruz. Sebep: SQLite'ta çalışan `JSON` kol
 
 ### Faz 8 — Kapanış ve Devreye Alma · Gün 14 (31 Ağu, Pzt) · ~4 sa
 
-| # | Görev | Efor | Bağımlılık |
-|---|---|---|---|
-| 8.1 | GitHub Actions: her push'ta `pytest` + `ruff check` | 1,5 sa | Faz 2 |
-| 8.2 | Frontend'i canlı API'ye bağla; uçtan uca smoke test (proje listesi, blog listesi, admin login, görsel yükleme, iletişim formu) | 1 sa | Faz 7 |
-| 8.3 | README ve `.env.example`'ı son haline getir; `/docs`'taki endpoint açıklamalarını gözden geçir | 1 sa | 8.2 |
-| 8.4 | Başarı kriterleri listesini tek tek doğrula ve işaretle | 30 dk | 8.3 |
+| # | Durum | Görev | Efor | Bağımlılık |
+|---|---|---|---|---|
+| 8.1 | ❌ | GitHub Actions: her push'ta `pytest` + `ruff check` | 1,5 sa | Faz 2 |
+| 8.2 | 🟡 | Frontend'i canlı API'ye bağla; uçtan uca smoke test (proje listesi, blog listesi, admin login, görsel yükleme, iletişim formu) | 1 sa | Faz 7 |
+| 8.3 | ❌ | README ve `.env.example`'ı son haline getir; `/docs`'taki endpoint açıklamalarını gözden geçir | 1 sa | 8.2 |
+| 8.4 | ❌ | Başarı kriterleri listesini tek tek doğrula ve işaretle | 30 dk | 8.3 |
 
 ---
 
@@ -418,18 +442,18 @@ Limit, `app`'e bağlanan IP'ye göre sayılıyor; o IP artık hep frontend nginx
 
 Eforlar, Faz 4 ve 5'teki benzer görevlere bakılarak tahmin edildi.
 
-| # | Görev | Efor | Bağımlılık | Kapattığı |
-|---|---|---|---|---|
-| 9.1 | **Önce bu:** `profile.js`'teki yer tutucuları gerçek bilgilerinle değiştir, emin olmadığın rakam ve kayıtları sil, yayına al | 1 sa | — | B-23 |
-| 9.2 | `Profile`, `Experience`, `Education` modelleri + migration | 2 sa | — | B-24 |
-| 9.3 | `Create` / `Update` / `Read` şemaları ve repository'ler (mevcut `APIModel`, `ReadModel`, `BaseRepository` kalıbıyla) | 2 sa | 9.2 | B-24 |
-| 9.4 | Public `GET /api/v1/profile/`: profil + deneyim + eğitim tek yanıtta | 1 sa | 9.3 | B-24 |
-| 9.5 | Admin uçları: `PUT /admin/profile/`, `/admin/experiences` ve `/admin/educations` için CRUD | 1,5 sa | 9.3 | B-24 |
-| 9.6 | `test_profile.py`: token'sız yazma → 401, profil yokken 404, sıralama, tarih doğrulaması, ikinci profil oluşmaması | 1,5 sa | 9.4, 9.5 | — |
-| 9.7 | CV PDF'i: ImageKit'e yükle, adresini `resume_url`'de tut, butonu bağla; adres boşsa butonu gösterme | 1 sa | 9.5 | B-25 |
-| 9.8 | Frontend'i API'ye bağla: `profileApi`, Hero, About, Navbar, Footer, iletişim ve sosyal bağlantılar | 2 sa | 9.4 | B-24 |
-| 9.9 | Admin panelinde profil / deneyim / eğitim sayfası | 2,5 sa | 9.5 | B-24 |
-| 9.K | Kontrol: panelden değişen bilgi, yeniden yayınlamadan sitede görünüyor | 15 dk | 9.8, 9.9 | — |
+| # | Durum | Görev | Efor | Bağımlılık | Kapattığı |
+|---|---|---|---|---|---|
+| 9.1 | ✅ | **Önce bu:** `profile.js`'teki yer tutucuları gerçek bilgilerinle değiştir, emin olmadığın rakam ve kayıtları sil, yayına al | 1 sa | — | B-23 |
+| 9.2 | ❌ | `Profile`, `Experience`, `Education` modelleri + migration | 2 sa | — | B-24 |
+| 9.3 | ❌ | `Create` / `Update` / `Read` şemaları ve repository'ler (mevcut `APIModel`, `ReadModel`, `BaseRepository` kalıbıyla) | 2 sa | 9.2 | B-24 |
+| 9.4 | ❌ | Public `GET /api/v1/profile/`: profil + deneyim + eğitim tek yanıtta | 1 sa | 9.3 | B-24 |
+| 9.5 | ❌ | Admin uçları: `PUT /admin/profile/`, `/admin/experiences` ve `/admin/educations` için CRUD | 1,5 sa | 9.3 | B-24 |
+| 9.6 | ❌ | `test_profile.py`: token'sız yazma → 401, profil yokken 404, sıralama, tarih doğrulaması, ikinci profil oluşmaması | 1,5 sa | 9.4, 9.5 | — |
+| 9.7 | ❌ | CV PDF'i: ImageKit'e yükle, adresini `resume_url`'de tut, butonu bağla; adres boşsa butonu gösterme | 1 sa | 9.5 | B-25 |
+| 9.8 | ❌ | Frontend'i API'ye bağla: `profileApi`, Hero, About, Navbar, Footer, iletişim ve sosyal bağlantılar | 2 sa | 9.4 | B-24 |
+| 9.9 | ❌ | Admin panelinde profil / deneyim / eğitim sayfası | 2,5 sa | 9.5 | B-24 |
+| 9.K | ❌ | Kontrol: panelden değişen bilgi, yeniden yayınlamadan sitede görünüyor | 15 dk | 9.8, 9.9 | — |
 
 **Önerilen alanlar**
 
@@ -454,12 +478,12 @@ Eforlar, Faz 4 ve 5'teki benzer görevlere bakılarak tahmin edildi.
 
 ### 8.4 Canlı ortam işleri
 
-| # | Görev | Efor | Kapattığı |
-|---|---|---|---|
-| 7.8 | Günlük `pg_dump` + geri yükleme denemesi. Yedeğin bir kopyası **droplet dışında** dursun | 1 sa | — |
-| 7.9 | Rate limiter'a gerçek ziyaretçi IP'sini ulaştır | 1 sa | B-26 |
-| 7.1 | `app` imajına `USER` ekle | 2 saatlik görevin kalanı | — |
-| 7.4 | `/health`, log, request-id | 1,5 sa | B-13 |
+| # | Durum | Görev | Efor | Kapattığı |
+|---|---|---|---|---|
+| 7.8 | ❌ | Günlük `pg_dump` + geri yükleme denemesi. Yedeğin bir kopyası **droplet dışında** dursun | 1 sa | — |
+| 7.9 | ❌ | Rate limiter'a gerçek ziyaretçi IP'sini ulaştır | 1 sa | B-26 |
+| 7.1 | 🟡 | `app` imajına `USER` ekle | 2 saatlik görevin kalanı | — |
+| 7.4 | ❌ | `/health`, log, request-id | 1,5 sa | B-13 |
 
 **7.9 için iki adım birlikte yapılmalı:**
 
@@ -470,7 +494,7 @@ Kontrol: `docker compose ... logs app` çıktısında farklı ağlardan gelen is
 
 ### 8.5 Önerilen sıra
 
-1. **9.1** — canlıdaki yanlış bilgiler
+1. ~~**9.1** — canlıdaki yanlış bilgiler~~ (29 Aralık 2026'da yapıldı)
 2. **7.8** — yazıların şu an tek kopyası droplet'te
 3. **7.9** — iletişim formu
 4. **Faz 9'un kalanı** (9.2 → 9.K)

@@ -4,6 +4,7 @@ import DataTable from "../../components/admin/DataTable";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import { AdminPanel, TagInput, Toggle } from "../../components/admin/FormControls";
 import ArticleContent from "../../components/ArticleContent";
+import Button from "../../components/ui/Button";
 import Icon from "../../components/ui/Icon";
 import { StatusChip, TagChip } from "../../components/ui/Chips";
 import { Alert } from "../../components/ui/States";
@@ -61,7 +62,7 @@ const LinkField = ({ id, label, icon, value, onChange, placeholder }) => (
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        className="w-full min-w-0 bg-transparent px-2 py-2.5 min-h-11 font-mono text-code-md text-on-surface focus:outline-none placeholder:text-brand-faint"
+        className="w-full min-w-0 bg-transparent px-2 py-2.5 min-h-11 font-mono text-code-md text-on-surface focus:outline-none placeholder:text-brand-text-muted"
       />
     </div>
   </div>
@@ -361,7 +362,7 @@ const ProjectManager = () => {
                   value={form.name}
                   onChange={(e) => setField("name", e.target.value)}
                   placeholder="Projenin adını giriniz..."
-                  className="w-full bg-transparent px-4 py-3.5 font-display text-headline-sm text-primary focus:outline-none placeholder:text-outline-variant"
+                  className="w-full bg-transparent px-4 py-3.5 font-display text-headline-sm text-primary focus:outline-none placeholder:text-outline"
                   required
                 />
               </div>
@@ -394,7 +395,7 @@ const ProjectManager = () => {
                   value={form.description}
                   onChange={(e) => setField("description", e.target.value)}
                   placeholder="## Proje özeti&#10;&#10;Projenin amacı ve öne çıkan özellikleri..."
-                  className="w-full bg-surface-container-lowest p-4 font-mono text-code-md text-on-surface leading-relaxed focus:outline-none focus:shadow-[inset_0_0_0_1px_var(--color-brand-accent)] placeholder:text-outline-variant resize-y"
+                  className="w-full bg-surface-container-lowest p-4 font-mono text-code-md text-on-surface leading-relaxed focus:outline-none focus:shadow-[inset_0_0_0_1px_var(--color-brand-accent)] placeholder:text-outline resize-y"
                 />
                 {showPreview ? (
                   <div className="p-4 border-t md:border-t-0 md:border-l border-outline-variant bg-brand-black">
@@ -407,7 +408,7 @@ const ProjectManager = () => {
                   </div>
                 ) : null}
               </div>
-              <div className="border-t border-outline-variant px-4 py-2 bg-surface-container flex justify-between font-mono text-label-mono-xs text-outline">
+              <div className="border-t border-outline-variant px-4 py-2 bg-surface-container flex flex-wrap justify-between gap-x-4 gap-y-1 font-mono text-label-mono-xs text-outline">
                 <span>KARAKTER: {form.description.length}</span>
                 <span># başlık · ``` kod · - liste</span>
               </div>
@@ -512,21 +513,12 @@ const ProjectManager = () => {
             </span>
           </div>
           <div className="flex items-center gap-2 md:gap-3 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setView("list")}
-              className="flex-1 sm:flex-none min-h-11 px-4 font-mono text-label-mono text-outline hover:text-on-surface border border-transparent hover:border-outline-variant transition-colors"
-            >
-              [ İPTAL ]
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex-1 sm:flex-none min-h-11 px-6 rounded-full font-mono text-label-mono font-bold bg-brand-accent text-surface-container-lowest hover:brightness-110 shadow-[0_0_16px_rgba(0,240,255,0.35)] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Icon name="save" className="text-[18px]" />
-              <span>{saving ? "Kaydediliyor..." : "Kaydet"}</span>
-            </button>
+            <Button variant="ghost" onClick={() => setView("list")}>
+              İptal
+            </Button>
+            <Button type="submit" icon="save" disabled={saving} className="flex-1 sm:flex-none">
+              {saving ? "Kaydediliyor..." : "Kaydet"}
+            </Button>
           </div>
         </div>
       </form>
@@ -543,14 +535,9 @@ const ProjectManager = () => {
             </h2>
             <span className="font-mono text-label-mono text-outline">(Toplam {total} proje)</span>
           </div>
-          <button
-            type="button"
-            onClick={openCreate}
-            className="inline-flex items-center justify-center gap-2 bg-brand-accent text-surface-container-lowest font-display text-headline-sm font-bold px-5 py-2.5 min-h-11 hover:brightness-110 cyber-glow transition-all"
-          >
-            <Icon name="add" className="text-[20px]" />
-            <span>Yeni Proje</span>
-          </button>
+          <Button icon="add" onClick={openCreate}>
+            Yeni Proje
+          </Button>
         </div>
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-3 border-t border-outline-variant/60">

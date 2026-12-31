@@ -4,7 +4,8 @@ import { useProfile } from '../context/profile';
 
 const Footer = () => {
   const profile = useProfile();
-  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  // behavior verilmez: yumuşak kaydırmaya (ve hareket azaltma tercihine) index.css karar verir
+  const scrollToTop = () => window.scrollTo({ top: 0 });
 
   return (
     <footer className="bg-brand-surface-alt/80 border-t border-brand-border py-10 md:py-14">
@@ -20,7 +21,7 @@ const Footer = () => {
 
         <SocialLinks variant="plain" />
 
-        <p className="font-mono text-label-mono text-slate-500 text-center">
+        <p className="font-mono text-label-mono text-brand-text-muted text-center">
           © {new Date().getFullYear()} {profile.name}. All rights reserved.
         </p>
       </div>

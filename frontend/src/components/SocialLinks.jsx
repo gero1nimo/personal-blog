@@ -20,7 +20,7 @@ const ICONS = {
 
 const STYLES = {
   // Hero'daki kare, yukarı kalkan ikon butonları
-  tile: 'w-12 h-12 rounded-lg bg-brand-surface border border-brand-border flex items-center justify-center text-slate-300 hover:text-black hover:bg-brand-accent hover:-translate-y-1 hover:border-brand-accent transition-all duration-200',
+  tile: 'w-12 h-12 bg-brand-surface border border-brand-border flex items-center justify-center text-slate-300 hover:text-black hover:bg-brand-accent hover:-translate-y-1 hover:border-brand-accent transition-all duration-200',
   // Footer'daki sade ikonlar
   plain: 'w-11 h-11 flex items-center justify-center text-slate-400 hover:text-brand-accent transition-colors',
 };

@@ -21,6 +21,8 @@ const TimelineManager = ({ icon, title, addLabel, fields, items, suggestions, ap
 
   const [org, position] = fields;
   const idPrefix = `timeline-${org.name}`;
+  // Ekran okuyucu, satırdaki düğmelerin hangi kayda ait olduğunu bu adla duyar
+  const itemName = (item) => `${item[org.name]}, ${item[position.name]}`;
   const setField = (name, value) => setForm((f) => ({ ...f, [name]: value }));
 
   const open = (item = {}) => {
@@ -135,10 +137,10 @@ const TimelineManager = ({ icon, title, addLabel, fields, items, suggestions, ap
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="outline" size="sm" icon="edit" onClick={() => open(item)}>
+                    <Button variant="outline" size="sm" icon="edit" aria-label={`Düzenle: ${itemName(item)}`} onClick={() => open(item)}>
                       Düzenle
                     </Button>
-                    <Button variant="danger" size="sm" icon="delete" onClick={() => setPendingDelete(item)}>
+                    <Button variant="danger" size="sm" icon="delete" aria-label={`Sil: ${itemName(item)}`} onClick={() => setPendingDelete(item)}>
                       Sil
                     </Button>
                   </div>

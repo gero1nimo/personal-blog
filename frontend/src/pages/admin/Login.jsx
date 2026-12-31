@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authApi, setToken, getErrorMessage } from '../../services/api';
+import Button from '../../components/ui/Button';
 import Icon from '../../components/ui/Icon';
 import { CornerBrackets } from '../../components/ui/Decor';
 
@@ -96,7 +97,7 @@ const Login = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="w-full bg-transparent border-0 px-3.5 py-2.5 min-h-11 text-on-surface text-body-md placeholder:text-outline-variant focus:outline-none"
+                    className="w-full bg-transparent border-0 px-3.5 py-2.5 min-h-11 text-on-surface text-body-md placeholder:text-outline focus:outline-none"
                   />
                   <Icon name="alternate_email" className="pr-3 text-outline text-[18px] shrink-0" />
                 </div>
@@ -116,7 +117,7 @@ const Login = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="w-full bg-transparent border-0 px-3.5 py-2.5 min-h-11 text-on-surface text-body-md placeholder:text-outline-variant focus:outline-none"
+                    className="w-full bg-transparent border-0 px-3.5 py-2.5 min-h-11 text-on-surface text-body-md placeholder:text-outline focus:outline-none"
                   />
                   <button
                     type="button"
@@ -131,23 +132,16 @@ const Login = () => {
               </div>
 
               <div className="pt-2">
-                <button
+                <Button
                   type="submit"
+                  size="lg"
                   disabled={loading}
-                  className="w-full min-h-12 bg-brand-accent text-surface-container-lowest font-display text-headline-sm font-bold py-3 px-6 rounded-full flex items-center justify-center gap-2 shadow-[0_0_16px_rgba(0,240,255,0.35)] hover:brightness-110 active:scale-[0.99] transition-all disabled:bg-outline-variant disabled:text-on-surface-variant disabled:shadow-none disabled:cursor-not-allowed"
+                  icon={loading ? 'progress_activity' : undefined}
+                  iconRight={loading ? undefined : 'arrow_forward'}
+                  className="w-full"
                 >
-                  {loading ? (
-                    <>
-                      <Icon name="progress_activity" className="text-[20px] animate-spin" />
-                      <span>YÜKLENİYOR...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>GİRİŞ YAP</span>
-                      <Icon name="arrow_forward" className="text-[20px]" />
-                    </>
-                  )}
-                </button>
+                  {loading ? 'Giriş yapılıyor...' : 'Giriş yap'}
+                </Button>
               </div>
             </form>
 

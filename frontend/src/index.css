@@ -65,33 +65,37 @@
   --text-code-md: 13px;
   --text-code-md--line-height: 18px;
   --text-code-md--font-weight: 500;
-  --text-label-mono: 11px;
-  --text-label-mono--line-height: 14px;
+  --text-label-mono: 12px;
+  --text-label-mono--line-height: 16px;
   --text-label-mono--letter-spacing: 0.06em;
   --text-label-mono--font-weight: 600;
-  --text-label-mono-xs: 9px;
-  --text-label-mono-xs--line-height: 12px;
+  --text-label-mono-xs: 11px;
+  --text-label-mono-xs--line-height: 14px;
   --text-label-mono-xs--letter-spacing: 0.08em;
   --text-label-mono-xs--font-weight: 600;
 
-  /* Material renk rolleri (DESIGN.md frontmatter) */
-  --color-surface: #111317;
-  --color-surface-dim: #111317;
-  --color-surface-bright: #37393d;
-  --color-surface-container-lowest: #0c0e11;
-  --color-surface-container-low: #1a1c1f;
-  --color-surface-container: #1e2023;
-  --color-surface-container-high: #282a2d;
-  --color-surface-container-highest: #333538;
-  --color-surface-variant: #333538;
+  /*
+   * Material renk rolleri (DESIGN.md frontmatter).
+   * Yüzeyler aşağıdaki lacivert brand-* katmanlarına bağlıdır: iki ad da aynı rengi verir,
+   * böylece panel zeminleri sayfadan sayfaya gri/lacivert arasında değişmez.
+   */
+  --color-surface: var(--color-brand-black);
+  --color-surface-dim: var(--color-brand-black);
+  --color-surface-bright: var(--color-brand-highest);
+  --color-surface-container-lowest: var(--color-brand-black);
+  --color-surface-container-low: var(--color-brand-surface);
+  --color-surface-container: var(--color-brand-surface-alt);
+  --color-surface-container-high: var(--color-brand-raised);
+  --color-surface-container-highest: var(--color-brand-highest);
+  --color-surface-variant: var(--color-brand-highest);
   --color-surface-tint: #00dbe9;
-  --color-background: #111317;
+  --color-background: var(--color-brand-black);
   --color-on-background: #e2e2e6;
   --color-on-surface: #e2e2e6;
   --color-on-surface-variant: #b9cacb;
   --color-inverse-surface: #e2e2e6;
   --color-inverse-on-surface: #2f3034;
-  --color-outline: #849495;
+  --color-outline: #8b9b9c;
   --color-outline-variant: #3b494b;
   --color-primary: #dbfcff;
   --color-on-primary: #00363a;
@@ -122,6 +126,7 @@
   --color-brand-surface: #12161f;
   --color-brand-surface-alt: #161b26;
   --color-brand-raised: #1d2332;
+  --color-brand-highest: #252c3e;
   --color-brand-border: #222938;
   --color-brand-border-subtle: #191f2b;
   --color-brand-accent: #00f0ff;
@@ -129,7 +134,7 @@
   --color-brand-accent-dim: #00a3ad;
   --color-brand-ink: #f0f4fc;
   --color-brand-text-muted: #94a3b8;
-  --color-brand-faint: #4c5566;
+  --color-brand-faint: #8490a3; /* form ipuçları; koyu zeminde en az 4.5:1 */
 
   /* Köşe yarıçapları (tasarımlardaki borderRadius) */
   --radius: 0.25rem;
@@ -189,9 +194,13 @@
   }
 }
 
-/* Material Symbols ikon fontu (index.html'den yüklenir). components katmanında: text-[..] gibi utility'ler ezebilsin. */
+/*
+ * Material Symbols ikon fontu (index.html'den yüklenir). Google'ın CSS'indeki .material-symbols-outlined
+ * sınıfını bilerek kullanmıyoruz: o kural katmansız olduğu için katmanlı utility'leri (text-[18px] gibi)
+ * her zaman ezer. Kendi sınıfımız components katmanında kaldığı için utility'ler boyutu belirleyebilir.
+ */
 @layer components {
-  .material-symbols-outlined {
+  .icon-symbol {
     font-family: "Material Symbols Outlined";
     font-weight: normal;
     font-style: normal;
@@ -205,6 +214,7 @@
     direction: ltr;
     vertical-align: middle;
     -webkit-font-smoothing: antialiased;
+    font-feature-settings: "liga";
     font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
     user-select: none;
     overflow: hidden;

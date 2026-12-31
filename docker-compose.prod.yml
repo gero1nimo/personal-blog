@@ -6,3 +6,6 @@ services:
   frontend: 
     ports:
       - "127.0.0.1:3000:80"
+  app:
+    environment:
+      - FORWARDED_ALLOW_IPS=*

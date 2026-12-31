@@ -9,7 +9,7 @@ const PostCard = ({ post, headingLevel = 'h3' }) => {
   const firstTag = (post.tags ?? [])[0];
 
   return (
-    <article className="relative bg-brand-surface rounded-xl border border-outline-variant hover:border-brand-accent focus-within:border-brand-accent hover:shadow-[0_0_16px_rgba(0,240,255,0.25)] transition-all duration-200 flex flex-col justify-between overflow-hidden group">
+    <article className="relative bg-brand-surface border border-outline-variant hover:border-brand-accent focus-within:border-brand-accent hover:shadow-[0_0_16px_rgba(0,240,255,0.25)] transition-all duration-200 flex flex-col justify-between overflow-hidden group">
       <div>
         <div className="relative h-48 overflow-hidden bg-surface-container-lowest border-b border-outline-variant">
           <CoverImage

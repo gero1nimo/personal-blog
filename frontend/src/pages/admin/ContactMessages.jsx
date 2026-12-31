@@ -3,6 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import { adminContactApi, getErrorMessage } from "../../services/api";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import Pagination from "../../components/ui/Pagination";
+import Button from "../../components/ui/Button";
 import Icon from "../../components/ui/Icon";
 import { Alert } from "../../components/ui/States";
 import { searchInput } from "../../components/ui/fieldStyles";
@@ -179,7 +180,7 @@ const ContactMessages = () => {
                     className={`w-full text-left p-4 border-l-4 transition-colors ${
                       active
                         ? "bg-brand-surface-alt border-brand-accent"
-                        : `border-transparent hover:bg-brand-surface-alt hover:border-outline ${m.isRead ? "opacity-75 hover:opacity-100" : ""}`
+                        : "border-transparent hover:bg-brand-surface-alt hover:border-outline"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2 mb-1">
@@ -264,29 +265,31 @@ const ContactMessages = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="outline"
+              icon={selected.isRead ? "mark_email_unread" : "check"}
               onClick={() => toggleRead(selected)}
-              className="px-3 py-2 min-h-11 border border-outline-variant bg-brand-surface-alt text-on-surface font-mono text-label-mono hover:border-brand-accent hover:text-brand-accent flex items-center gap-1.5 transition-colors"
             >
-              <Icon name={selected.isRead ? "mark_email_unread" : "check"} className="text-[16px] text-brand-accent" />
-              <span>{selected.isRead ? "Okunmadı yap" : "Okundu yap"}</span>
-            </button>
-            <a
+              {selected.isRead ? "Okunmadı yap" : "Okundu yap"}
+            </Button>
+            <Button
               href={`mailto:${selected.email}?subject=${encodeURIComponent(`Re: ${selected.subject}`)}`}
-              className="px-3 py-2 min-h-11 bg-brand-accent text-brand-black font-mono text-label-mono font-bold hover:brightness-110 flex items-center gap-1.5 transition-all shadow-[0_0_12px_rgba(0,240,255,0.3)]"
+              size="sm"
+              icon="reply"
+              aria-label={`Yanıtla: ${selected.name}, ${selected.subject}`}
             >
-              <Icon name="reply" className="text-[16px]" />
-              <span>Yanıtla</span>
-            </a>
-            <button
-              type="button"
+              Yanıtla
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              icon="delete"
+              aria-label={`Sil: ${selected.name}, ${selected.subject}`}
               onClick={() => setPendingDelete({ id: selected.id, subject: selected.subject })}
-              className="px-3 py-2 min-h-11 border border-error text-error bg-error-container/15 font-mono text-label-mono hover:bg-error hover:text-on-error flex items-center gap-1.5 transition-colors"
             >
-              <Icon name="delete" className="text-[16px]" />
-              <span>Sil</span>
-            </button>
+              Sil
+            </Button>
           </div>
         </div>
       </div>

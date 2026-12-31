@@ -8,6 +8,7 @@ import { LoadingState, StateMessage } from '../components/ui/States';
 import { searchInput } from '../components/ui/fieldStyles';
 import { PROJECT_STATUS_LABEL_EN, PROJECT_STATUS_TONE, STATUS_TONES } from '../components/ui/status';
 import { useProfile } from '../context/profile';
+import usePageMeta from '../hooks/usePageMeta';
 
 const PAGE_SIZE = 9; // 3 sütunlu ızgarada 3 satır
 
@@ -23,6 +24,11 @@ const Portfolio = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
+
+  usePageMeta({
+    title: 'Portfolio',
+    description: 'Projects in backend development, DevOps automation and scalable system architecture.',
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -88,14 +94,10 @@ const Portfolio = () => {
       <section className="mb-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-outline-variant/60">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 border-2 border-brand-accent px-3 py-1 bg-surface-container-low shadow-[0_0_12px_rgba(0,240,255,0.15)]">
+            <div className="inline-flex items-center gap-2 border border-brand-accent px-3 py-1 bg-brand-surface">
               <span aria-hidden="true" className="w-2 h-2 bg-brand-accent"></span>
               <span className="font-mono text-title-tech text-brand-accent">PORTFOLIO</span>
               <span className="text-outline font-mono text-label-mono-xs">// MY WORK</span>
-            </div>
-            <div aria-hidden="true" className="flex items-center gap-1.5 text-brand-accent select-none opacity-80">
-              <span className="font-mono text-label-mono tracking-tighter">⟁ ⟁ ⟁ ⟁ ⟁ ⟁</span>
-              <div className="h-px bg-outline-variant grow ml-2 w-24"></div>
             </div>
             <h1 className="font-display text-headline-lg-mobile md:text-headline-lg text-primary max-w-3xl">
               A collection of my work showcasing backend development, DevOps automation, and scalable system architecture.
@@ -103,17 +105,17 @@ const Portfolio = () => {
           </div>
 
           {/* Gerçek verilerden özet modülü */}
-          <dl className="hidden lg:flex flex-col gap-1.5 font-mono text-label-mono-xs border border-outline-variant bg-surface-container-low p-3 w-64 shrink-0">
+          <dl className="hidden lg:flex flex-col gap-1.5 font-mono text-label-mono-xs border border-outline-variant bg-brand-surface p-3 w-64 shrink-0">
             <div className="flex items-center justify-between w-full text-on-surface-variant">
-              <dt>TOTAL_PROJECTS:</dt>
+              <dt>TOTAL PROJECTS</dt>
               <dd className="text-brand-accent font-bold">{loading ? '…' : projects.length}</dd>
             </div>
             <div className="flex items-center justify-between w-full text-on-surface-variant">
-              <dt>COMPLETED:</dt>
+              <dt>COMPLETED</dt>
               <dd className="text-on-surface">{loading ? '…' : projects.filter((p) => p.status === 'completed').length}</dd>
             </div>
             <div className="flex items-center justify-between w-full text-on-surface-variant">
-              <dt>IN_PROGRESS:</dt>
+              <dt>IN PROGRESS</dt>
               <dd className="text-on-surface">{loading ? '…' : projects.filter((p) => p.status === 'in-progress').length}</dd>
             </div>
           </dl>
@@ -133,8 +135,8 @@ const Portfolio = () => {
                   onClick={() => changeFilter(status)}
                   className={`shrink-0 min-h-11 px-4 py-2 border-b-2 font-mono text-label-mono uppercase tracking-wider flex items-center gap-2 transition-colors ${
                     active
-                      ? 'bg-surface-container-low border-brand-accent text-brand-accent shadow-[0_0_8px_rgba(0,240,255,0.2)]'
-                      : 'bg-transparent border-transparent text-on-surface-variant hover:bg-surface-container-low hover:text-primary'
+                      ? 'bg-brand-surface border-brand-accent text-brand-accent'
+                      : 'bg-transparent border-transparent text-on-surface-variant hover:bg-brand-surface hover:text-primary'
                   }`}
                 >
                   {active ? <span aria-hidden="true" className="w-1.5 h-1.5 bg-brand-accent"></span> : null}
@@ -193,11 +195,13 @@ const Portfolio = () => {
               SHOWING {pageItems.length} OF {filteredProjects.length} PROJECTS
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {pageItems.map((project, idx) => (
-                <ProjectCard key={project.id} project={project} index={(currentPage - 1) * PAGE_SIZE + idx} />
+              {pageItems.map((project) => (
+                <ProjectCard key={project.id} project={project} />
               ))}
             </div>
           </>
+        ) : projects.length === 0 ? (
+          <StateMessage icon="folder_open" title="No projects yet" text="Nothing has been published here yet. Please check back later." />
         ) : (
           <StateMessage
             icon="search_off"
@@ -224,7 +228,7 @@ const Portfolio = () => {
             rel="noopener noreferrer"
             className="text-brand-accent hover:underline inline-flex items-center gap-1 font-bold min-h-11"
           >
-            [VIEW_ALL_REPOS]
+            View all repositories
             <Icon name="open_in_new" className="text-[14px]" />
           </a>
         </div>
@@ -232,7 +236,7 @@ const Portfolio = () => {
       </div>
 
       {/* CTA */}
-      <section className="mt-16 border-2 border-brand-accent bg-surface-container-lowest p-6 md:p-12 shadow-[0_0_24px_rgba(0,240,255,0.2)] flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <section className="mt-16 border border-brand-accent bg-brand-surface p-6 md:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
           <h2 className="font-display text-headline-lg-mobile md:text-headline-lg text-primary uppercase">Let&apos;s build something amazing</h2>
           <p className="text-body-md text-on-surface-variant">

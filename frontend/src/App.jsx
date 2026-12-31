@@ -9,6 +9,7 @@ import Portfolio from './pages/Portfolio'
 import Blog from './pages/Blog'
 import ProjectDetail from './pages/ProjectDetail'
 import BlogDetail from './pages/BlogDetail'
+import NotFound from './pages/NotFound'
 
 import Login from './pages/admin/Login'
 import Dashboard from './pages/admin/Dashboard'
@@ -30,6 +31,7 @@ function App() {
           <Route path="/blog" element={<Blog />} />
           <Route path="/blog/:slug" element={<BlogDetail />} />
           <Route path="/projects/:slug" element={<ProjectDetail />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
         <Route path="/admin/login" element={<Login />} />
 
@@ -43,6 +45,8 @@ function App() {
             <Route path="/admin/projects" element={<ProjectManager />} />
             <Route path="/admin/profile" element={<ProfileManager />} />
             <Route path="/admin/contact" element={<ContactMessages />} />
+            {/* Bilinmeyen admin adresi: panele dön (giriş yoksa ProtectedRoute login'e gönderir) */}
+            <Route path="/admin/*" element={<Navigate to="/admin/dashboard" replace />} />
           </Route>
         </Route>
       </Routes>

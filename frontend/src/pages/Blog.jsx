@@ -9,14 +9,15 @@ import { CoverImage } from '../components/ui/Decor';
 import { LoadingState, StateMessage } from '../components/ui/States';
 import { searchInput } from '../components/ui/fieldStyles';
 import { formatDate } from '../utils/format';
+import usePageMeta from '../hooks/usePageMeta';
 
 const PAGE_SIZE = 6; // öne çıkan yazının altındaki 3 sütunlu ızgara
 
 // Büyük öne çıkan yazı kartı
 const FeaturedPost = ({ post }) => (
-  <article className="group relative bg-brand-surface rounded-xl border border-outline-variant hover:border-brand-accent focus-within:border-brand-accent hover:shadow-[0_0_16px_rgba(0,240,255,0.25)] transition-all duration-200 overflow-hidden">
+  <article className="group relative bg-brand-surface border border-outline-variant hover:border-brand-accent focus-within:border-brand-accent hover:shadow-[0_0_16px_rgba(0,240,255,0.25)] transition-all duration-200 overflow-hidden">
     <div className="grid grid-cols-1 lg:grid-cols-12">
-      <div className="lg:col-span-7 relative h-64 lg:h-auto lg:min-h-80 overflow-hidden bg-surface-container-lowest">
+      <div className="lg:col-span-7 relative h-64 lg:h-auto lg:min-h-80 overflow-hidden bg-brand-black">
         <CoverImage src={post.coverImgUrl} alt="" icon="article" imgClassName="transition-transform duration-500 group-hover:scale-105 opacity-85" />
         <div className="absolute top-4 left-4 font-mono text-label-mono-xs bg-brand-black/90 border border-brand-accent/40 text-brand-accent px-2.5 py-1 uppercase tracking-wider backdrop-blur-sm">
           {post.featured ? 'Featured article' : 'Latest article'}
@@ -66,6 +67,11 @@ const Blog = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
+
+  usePageMeta({
+    title: 'Blog',
+    description: 'Articles and tutorials on backend development, DevOps practices and the technologies behind modern applications.',
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -131,15 +137,15 @@ const Blog = () => {
       {/* Başlık */}
       <section className="mb-12">
         <div className="flex items-center gap-2 mb-4 font-mono text-label-mono text-brand-accent tracking-widest uppercase">
-          <span aria-hidden="true" className="inline-block w-2 h-2 bg-brand-accent shadow-[0_0_8px_#00f0ff]"></span>
+          <span aria-hidden="true" className="inline-block w-2 h-2 bg-brand-accent"></span>
           <span>// Latest articles</span>
         </div>
         <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 sm:gap-6 mb-6">
-          <div className="inline-block border-2 border-brand-accent px-6 py-2 bg-brand-surface shadow-[0_0_16px_rgba(0,240,255,0.25)]">
+          <div className="inline-block border-2 border-brand-accent px-6 py-2 bg-brand-surface">
             <h1 className="font-display text-headline-lg text-brand-accent tracking-widest m-0">BLOG</h1>
           </div>
-          <div className="font-mono text-label-mono text-brand-accent tracking-widest pb-2 opacity-80 select-none">
-            <span aria-hidden="true">&gt;&gt;&gt;&gt;&gt; </span>[{posts.length} {posts.length === 1 ? 'ARTICLE' : 'ARTICLES'} // {allTags.length - 1} TOPICS]
+          <div className="font-mono text-label-mono text-brand-accent tracking-widest pb-2">
+            {posts.length} {posts.length === 1 ? 'ARTICLE' : 'ARTICLES'} / {allTags.length - 1} {allTags.length === 2 ? 'TOPIC' : 'TOPICS'}
           </div>
         </div>
         <p className="text-body-lg text-on-surface-variant max-w-3xl mb-8">
@@ -159,7 +165,7 @@ const Blog = () => {
                   onClick={() => selectTag(tag)}
                   className={`px-3.5 py-1.5 min-h-11 sm:min-h-9 border font-mono text-label-mono font-semibold tracking-wider uppercase transition-all duration-150 ${
                     active
-                      ? 'bg-brand-accent text-on-primary-fixed border-brand-accent font-bold'
+                      ? 'bg-brand-accent text-brand-black border-brand-accent font-bold'
                       : 'bg-brand-surface text-on-surface-variant border-outline-variant hover:text-brand-accent hover:border-brand-accent'
                   }`}
                 >
@@ -231,9 +237,12 @@ const Blog = () => {
             <Pagination page={currentPage} pages={pages} onChange={changePage} />
           </div>
         </>
+      ) : posts.length === 0 && selectedTag === 'all' ? (
+        // Filtresiz liste de boş: henüz yazı yok, filtre önermek yanıltıcı olur
+        <StateMessage icon="menu_book" title="No articles yet" text="Nothing has been published here yet. Please check back later." />
       ) : (
         <StateMessage
-          icon="menu_book"
+          icon="search_off"
           title="No articles found"
           text="Try adjusting your search or filter criteria."
           action={

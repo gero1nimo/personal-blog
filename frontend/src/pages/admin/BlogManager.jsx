@@ -4,6 +4,7 @@ import DataTable from "../../components/admin/DataTable";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import { AdminPanel, TagInput, Toggle } from "../../components/admin/FormControls";
 import ArticleContent from "../../components/ArticleContent";
+import Button from "../../components/ui/Button";
 import Icon from "../../components/ui/Icon";
 import { StatusChip, TagChip } from "../../components/ui/Chips";
 import { Alert } from "../../components/ui/States";
@@ -383,7 +384,7 @@ const BlogManager = () => {
                     value={form.title}
                     onChange={(e) => setField("title", e.target.value)}
                     placeholder="Yazının başlığını giriniz..."
-                    className="w-full bg-surface-container-lowest border-0 border-b-2 border-outline-variant text-on-surface font-display text-headline-md px-3 py-2.5 focus:outline-none focus:border-brand-accent focus:shadow-[0_2px_12px_rgba(0,240,255,0.3)] placeholder:text-outline-variant transition-colors"
+                    className="w-full bg-surface-container-lowest border-0 border-b-2 border-outline-variant text-on-surface font-display text-headline-md px-3 py-2.5 focus:outline-none focus:border-brand-accent focus:shadow-[0_2px_12px_rgba(0,240,255,0.3)] placeholder:text-outline transition-colors"
                     required
                   />
                 </div>
@@ -407,7 +408,7 @@ const BlogManager = () => {
                       <Icon name="lock" className="text-[16px]" />
                     </span>
                   </div>
-                  <p id="post-slug-hint" className="font-mono text-label-mono-xs text-outline/80">
+                  <p id="post-slug-hint" className="font-mono text-label-mono-xs text-outline">
                     // Slug, kayıt sırasında başlıktan backend tarafından üretilir.
                   </p>
                 </div>
@@ -494,7 +495,7 @@ const BlogManager = () => {
                     value={form.content}
                     onChange={(e) => setField("content", e.target.value)}
                     placeholder="## Bölüm başlığı&#10;&#10;Yazı içeriği..."
-                    className="w-full bg-surface-container-lowest p-4 font-mono text-code-md text-on-surface leading-relaxed focus:outline-none focus:shadow-[inset_0_0_0_1px_var(--color-brand-accent)] placeholder:text-outline-variant resize-y min-h-[360px]"
+                    className="w-full bg-surface-container-lowest p-4 font-mono text-code-md text-on-surface leading-relaxed focus:outline-none focus:shadow-[inset_0_0_0_1px_var(--color-brand-accent)] placeholder:text-outline resize-y min-h-[360px]"
                     required
                   />
                 </>
@@ -627,21 +628,12 @@ const BlogManager = () => {
             </span>
           </div>
           <div className="flex items-center gap-2 md:gap-3 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setView("list")}
-              className="flex-1 sm:flex-none min-h-11 px-4 font-mono text-label-mono text-outline hover:text-on-surface border border-transparent hover:border-outline-variant transition-colors"
-            >
-              [ İPTAL ]
-            </button>
-            <button
-              type="submit"
-              disabled={saving || uploading}
-              className="flex-1 sm:flex-none min-h-11 px-6 rounded-full font-mono text-label-mono font-bold bg-brand-accent text-surface-container-lowest hover:brightness-110 shadow-[0_0_16px_rgba(0,240,255,0.35)] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Icon name={form.isPublished ? "rocket_launch" : "bookmark"} filled className="text-[18px]" />
-              <span>{saving ? "Kaydediliyor..." : form.isPublished ? "Kaydet ve Yayına Al" : "Taslak Olarak Kaydet"}</span>
-            </button>
+            <Button variant="ghost" onClick={() => setView("list")}>
+              İptal
+            </Button>
+            <Button type="submit" icon={form.isPublished ? "rocket_launch" : "bookmark"} disabled={saving || uploading} className="flex-1 sm:flex-none">
+              {saving ? "Kaydediliyor..." : form.isPublished ? "Kaydet ve Yayına Al" : "Taslak Olarak Kaydet"}
+            </Button>
           </div>
         </div>
       </form>
@@ -658,14 +650,9 @@ const BlogManager = () => {
             </h2>
             <span className="font-mono text-label-mono text-outline">(Toplam {total} yazı)</span>
           </div>
-          <button
-            type="button"
-            onClick={openCreate}
-            className="inline-flex items-center justify-center gap-2 bg-brand-accent text-surface-container-lowest font-display text-headline-sm font-bold px-5 py-2.5 min-h-11 hover:brightness-110 cyber-glow transition-all"
-          >
-            <Icon name="add" className="text-[20px]" />
-            <span>Yeni Yazı</span>
-          </button>
+          <Button icon="add" onClick={openCreate}>
+            Yeni Yazı
+          </Button>
         </div>
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-3 border-t border-outline-variant/60">

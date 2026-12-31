@@ -68,7 +68,7 @@ export const TagInput = ({ id, value, onChange, placeholder = "Etiket ekle ve En
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder={placeholder}
-          className="flex-1 min-w-0 bg-transparent text-brand-ink font-mono text-label-mono py-2.5 px-1 focus:outline-none placeholder:text-brand-faint"
+          className="flex-1 min-w-0 bg-transparent text-brand-ink font-mono text-label-mono py-2.5 px-1 focus:outline-none placeholder:text-brand-text-muted"
         />
         <button
           type="button"

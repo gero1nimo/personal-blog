@@ -2,13 +2,13 @@ import { Link } from 'react-router-dom';
 import { useProfile } from '../context/profile';
 import SocialLinks from './SocialLinks';
 import Icon from './ui/Icon';
-import { availabilityLabel } from '../utils/profile';
+import Button from './ui/Button';
+import { availabilityLabel, splitName } from '../utils/profile';
 
 const Hero = () => {
   const profile = useProfile();
-  const { name, profileImage: photo, availableForHire: available } = profile;
-  const [firstName, ...rest] = name.split(' ');
-  const lastName = rest.join(' ');
+  const { name, profileImage: photo, availableForHire: available, resumeUrl } = profile;
+  const { firstName, lastName } = splitName(name);
 
   return (
     <section
@@ -19,7 +19,7 @@ const Hero = () => {
       <div className="max-w-7xl mx-auto px-4 md:px-6 w-full py-12 md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center relative z-10">
         {/* Sol: kimlik */}
         <div className="lg:col-span-7 lg:pr-6 animate-fade-in-up">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-brand-surface border border-brand-border font-mono text-label-mono text-brand-accent mb-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-brand-surface border border-brand-border font-mono text-label-mono text-brand-accent mb-6">
             <span className="relative flex w-2 h-2">
               <span className={`absolute inset-0 rounded-full ${available ? 'bg-brand-accent animate-ping' : 'bg-slate-500'}`}></span>
               <span className={`relative w-2 h-2 rounded-full ${available ? 'bg-brand-accent' : 'bg-slate-500'}`}></span>
@@ -41,6 +41,20 @@ const Hero = () => {
           </h1>
           <p className="text-lg md:text-xl text-slate-300 font-medium mb-3">{profile.tagline}</p>
           <p className="text-slate-400 max-w-xl text-base leading-relaxed mb-8">{profile.bio}</p>
+
+          <div className="flex flex-wrap gap-3 mb-8">
+            <Button to="/portfolio" iconRight="arrow_forward">
+              View projects
+            </Button>
+            <Button to="/#contact" variant="outline">
+              Contact me
+            </Button>
+            {resumeUrl ? (
+              <Button href={resumeUrl} target="_blank" rel="noopener noreferrer" variant="outline" icon="description">
+                Resume
+              </Button>
+            ) : null}
+          </div>
 
           <SocialLinks variant="tile" />
         </div>
@@ -88,8 +102,8 @@ const Hero = () => {
       </div>
 
       <Link
-        to="/#intro"
-        className="hidden md:flex absolute bottom-6 left-1/2 -translate-x-1/2 flex-col items-center text-slate-500 hover:text-brand-accent transition-colors font-mono text-label-mono"
+        to="/#portfolio"
+        className="hidden md:flex absolute bottom-6 left-1/2 -translate-x-1/2 flex-col items-center text-brand-text-muted hover:text-brand-accent transition-colors font-mono text-label-mono"
       >
         <span className="tracking-widest uppercase mb-1">Scroll</span>
         <Icon name="arrow_downward" className="text-[16px] animate-bounce" />

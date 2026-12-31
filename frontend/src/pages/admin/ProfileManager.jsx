@@ -56,6 +56,8 @@ const ProfileManager = () => {
     <div className="space-y-6">
       {error ? <Alert tone="error">{error}</Alert> : null}
 
+      <ProfileForm initial={profile ?? FALLBACK_PROFILE} isNew={!profile} onReload={reload} />
+
       {/* Deneyim ve eğitim listeleri profil cevabıyla geldiği için önce profil kaydedilmeli */}
       {profile ? (
         <>
@@ -81,10 +83,8 @@ const ProfileManager = () => {
           />
         </>
       ) : (
-        <Alert tone="info">Deneyim ve eğitim bölümleri, profili ilk kez kaydettikten sonra burada açılır.</Alert>
+        <Alert tone="info">Deneyim ve eğitim bölümleri, yukarıdaki profili ilk kez kaydettikten sonra burada açılır.</Alert>
       )}
-
-      <ProfileForm initial={profile ?? FALLBACK_PROFILE} isNew={!profile} onSaved={reload} />
     </div>
   );
 };

@@ -97,9 +97,9 @@ export const VALUES = [
   { title: 'Collaboration', description: 'Building great products through effective teamwork', icon: 'handshake' },
 ];
 
-// Ana sayfadaki "About Me" bölümünde, About sayfasındaki ilk istatistiklerle aynı değerler
+// About sayfasının girişindeki istatistikler. Test sayısı backend testleridir (Ocak 2027: 278).
 export const QUICK_STATS = [
   { value: '4', label: 'Client Websites' },
-  { value: '130+', label: 'Tests in This API' },
+  { value: '270+', label: 'Automated Tests on This Site' },
   { value: '3', label: 'Languages Spoken' },
 ];

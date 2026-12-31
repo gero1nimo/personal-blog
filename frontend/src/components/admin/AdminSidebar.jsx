@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import Icon from "../ui/Icon";
 import { clearToken } from "../../services/api";
+import { clearDrafts } from "../../hooks/useFormDraft";
 
 const links = [
   { to: "/admin/dashboard", label: "Kontrol Paneli", icon: "dashboard" },
@@ -24,6 +25,7 @@ const AdminSidebar = ({ open, onClose, unreadCount }) => {
 
   const handleLogout = () => {
     clearToken();
+    clearDrafts(); // bilerek çıkış: kaydedilmemiş taslaklar kalmasın
     navigate("/admin/login", { replace: true });
   };
 

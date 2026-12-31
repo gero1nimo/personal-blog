@@ -6,10 +6,12 @@ import { availabilityLabel } from '../utils/profile';
 import FormField from './ui/FormField';
 import { underlineInput } from './ui/fieldStyles';
 import Icon from './ui/Icon';
+import Button from './ui/Button';
 import { Alert } from './ui/States';
 
 const EMPTY_FORM = { name: '', email: '', subject: '', message: '', website: '' }; // website: honeypot
 const LIMITS = { name: 50, subject: 50, message: 1000 }; // backend ContactCreate sınırları
+const FIELD_ORDER = ['name', 'email', 'subject', 'message']; // ekrandaki sıra
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // İstemci tarafı doğrulama: backend şemasıyla aynı kurallar (zorunlu alanlar + uzunluk + e-posta biçimi)
@@ -37,6 +39,18 @@ const publicErrorMessage = (err) => {
   return 'Your message could not be sent. Please try again.';
 };
 
+// 422 cevabındaki alan hataları: { email: '...' }. FastAPI alanın adını loc'un sonunda verir: ["body", "email"].
+const serverFieldErrors = (err) => {
+  const detail = err?.response?.data?.detail;
+  if (!Array.isArray(detail)) return {};
+  const errors = {};
+  detail.forEach(({ loc, msg }) => {
+    const field = loc?.at(-1);
+    if (FIELD_ORDER.includes(field) && !errors[field]) errors[field] = msg;
+  });
+  return errors;
+};
+
 const formatCooldown = (ms) => {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const m = Math.floor(total / 60);
@@ -55,6 +69,14 @@ const ContactSection = () => {
   // 429: form kilitlenir. retryAt varsa (Retry-After başlığı) geri sayım gösterilir.
   const [rateLimit, setRateLimit] = useState(null); // { retryAt: number | null }
   const [now, setNow] = useState(() => Date.now());
+  // Odaklanılacak alan. Nesne tutulur: aynı alan üst üste hatalı olsa da her gönderimde effect yeniden çalışır.
+  const [focusRequest, setFocusRequest] = useState(null); // { field }
+
+  // Odak çizimden sonra verilir: gönderim sırasında alanlar disabled'dır ve odak almaz,
+  // ayrıca hata metni alana bağlanmış olur ve ekran okuyucu ikisini birlikte okur.
+  useEffect(() => {
+    if (focusRequest) document.getElementById(`contact-${focusRequest.field}`)?.focus();
+  }, [focusRequest]);
 
   useEffect(() => {
     if (!rateLimit?.retryAt) return undefined;
@@ -80,12 +102,17 @@ const ContactSection = () => {
     }
   };
 
+  const showFieldErrors = (errors) => {
+    setFieldErrors(errors);
+    const field = FIELD_ORDER.find((name) => errors[name]);
+    if (field) setFocusRequest({ field });
+    return Boolean(field);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    const errors = validate(formData);
-    setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) return;
+    if (showFieldErrors(validate(formData))) return;
 
     setIsSubmitting(true);
     try {
@@ -101,7 +128,8 @@ const ContactSection = () => {
         setNow(t);
         setRateLimit({ retryAt: Number.isFinite(retryAfter) && retryAfter > 0 ? t + retryAfter * 1000 : null });
       }
-      setError(publicErrorMessage(err));
+      // Hata bir alana bağlanabiliyorsa o alanda gösterilir, yoksa genel uyarı çıkar
+      if (!showFieldErrors(serverFieldErrors(err))) setError(publicErrorMessage(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -182,14 +210,9 @@ const ContactSection = () => {
               <p className="text-body-md text-on-surface-variant leading-relaxed">
                 Thank you for reaching out{sentName ? `, ${sentName}` : ''}. I'll get back to you soon.
               </p>
-              <button
-                type="button"
-                onClick={() => setSubmitted(false)}
-                className="w-full sm:w-auto min-h-11 px-6 py-2.5 bg-transparent border border-brand-accent text-brand-accent font-mono text-title-tech uppercase hover:bg-brand-accent hover:text-brand-black transition-all duration-150 active:scale-95 flex items-center justify-center gap-2"
-              >
-                <Icon name="replay" className="text-[18px]" />
+              <Button variant="outline" icon="replay" onClick={() => setSubmitted(false)} className="w-full sm:w-auto">
                 Send another message
-              </button>
+              </Button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} noValidate className="relative space-y-6">
@@ -225,16 +248,15 @@ const ContactSection = () => {
                       </span>
                     </div>
                   ) : (
-                    <button
-                      type="button"
+                    <Button
+                      variant="outline"
                       onClick={() => {
                         setRateLimit(null);
                         setError('');
                       }}
-                      className="min-h-11 px-4 border border-outline-variant text-on-surface font-mono text-label-mono uppercase hover:border-brand-accent hover:text-brand-accent"
                     >
                       Try again
-                    </button>
+                    </Button>
                   )}
                 </div>
               ) : error ? (
@@ -283,23 +305,17 @@ const ContactSection = () => {
                 <span className="font-mono text-label-mono-xs text-outline">
                   <span className="text-brand-accent">*</span> Required fields
                 </span>
-                <button
-                  type="submit"
-                  disabled={isSubmitting || locked}
-                  className="inline-flex items-center justify-center gap-4 min-h-12 px-10 py-3.5 bg-brand-accent text-black font-display font-semibold uppercase tracking-wider text-xs rounded hover:bg-brand-accent-hover transition-all shadow-[0_0_20px_rgba(0,240,255,0.3)] group disabled:bg-outline-variant disabled:text-on-surface-variant disabled:shadow-none disabled:cursor-not-allowed"
-                >
-                  <span aria-hidden="true" className="w-0.5 h-4 bg-current group-hover:scale-y-125 transition-transform"></span>
+                <Button type="submit" size="lg" disabled={isSubmitting || locked}>
                   {isSubmitting ? (
-                    <span className="flex items-center gap-2">
-                      <Icon name="progress_activity" className="text-[16px] animate-spin" /> Sending...
-                    </span>
+                    <>
+                      <Icon name="progress_activity" className="text-[18px] animate-spin" /> Sending...
+                    </>
                   ) : locked ? (
                     'Locked'
                   ) : (
                     'Send Message'
                   )}
-                  <span aria-hidden="true" className="w-0.5 h-4 bg-current group-hover:scale-y-125 transition-transform"></span>
-                </button>
+                </Button>
               </div>
             </form>
           )}

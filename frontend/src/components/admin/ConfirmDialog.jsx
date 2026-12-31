@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import Button from "../ui/Button";
 import Icon from "../ui/Icon";
 
 // Silme onayı modalı (window.confirm yerine). open=false iken hiçbir şey çizmez.
@@ -72,23 +73,12 @@ const ConfirmDialog = ({
             {children}
           </div>
           <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-3 border-t border-outline-variant">
-            <button
-              ref={cancelRef}
-              type="button"
-              onClick={onCancel}
-              className="px-5 py-2.5 min-h-11 border border-outline-variant bg-surface-container-low text-on-surface font-mono text-label-mono hover:border-outline hover:text-brand-accent transition-colors"
-            >
-              [ {cancelLabel} ]
-            </button>
-            <button
-              type="button"
-              onClick={onConfirm}
-              disabled={busy}
-              className="px-6 py-2.5 min-h-11 bg-error-container border border-error text-error hover:bg-error hover:text-on-error font-mono text-label-mono font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
-            >
-              <Icon name="delete_forever" className="text-[18px]" />
-              <span>{busy ? "Siliniyor..." : confirmLabel}</span>
-            </button>
+            <Button ref={cancelRef} variant="outline" onClick={onCancel}>
+              {cancelLabel}
+            </Button>
+            <Button variant="danger" icon="delete_forever" onClick={onConfirm} disabled={busy}>
+              {busy ? "Siliniyor..." : confirmLabel}
+            </Button>
           </div>
         </div>
       </div>

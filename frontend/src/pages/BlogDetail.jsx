@@ -8,9 +8,7 @@ import Icon from '../components/ui/Icon';
 import { LoadingState, StateMessage } from '../components/ui/States';
 import { formatDate } from '../utils/format';
 import { useProfile } from '../context/profile';
-
-const shareBtn =
-  'bg-surface-container-low border border-outline-variant hover:border-brand-accent hover:text-brand-accent text-on-surface font-mono text-label-mono-xs px-3 py-1.5 min-h-11 sm:min-h-9 transition-all duration-150 active:scale-95 flex items-center gap-1.5';
+import usePageMeta from '../hooks/usePageMeta';
 
 // Önceki / sonraki yazı kartı
 const NeighborLink = ({ post, direction }) => {
@@ -18,7 +16,7 @@ const NeighborLink = ({ post, direction }) => {
   return (
     <Link
       to={`/blog/${post.slug}`}
-      className={`group block border border-outline-variant bg-surface-container-low p-4 hover:border-brand-accent transition-all duration-150 ${isNext ? 'text-right' : ''}`}
+      className={`group block border border-outline-variant bg-brand-surface p-4 hover:border-brand-accent transition-all duration-150 ${isNext ? 'text-right' : ''}`}
     >
       <span className={`font-mono text-label-mono-xs text-brand-accent tracking-wider uppercase flex items-center gap-1 mb-1 ${isNext ? 'justify-end' : ''}`}>
         {!isNext ? <Icon name="arrow_back" className="text-[12px] group-hover:-translate-x-1 transition-transform" /> : null}
@@ -39,9 +37,17 @@ const BlogDetail = () => {
   const { slug } = useParams();
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(''); // '' | 'not-found' | 'failed'
+  const [reloadKey, setReloadKey] = useState(0);
   const [allPosts, setAllPosts] = useState([]);
   const [copied, setCopied] = useState(false);
+
+  const notFound = error === 'not-found';
+  usePageMeta({
+    title: notFound ? 'Article not found' : post?.title,
+    description: post?.summary,
+    noIndex: notFound,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -52,11 +58,11 @@ const BlogDetail = () => {
         setError('');
         const data = await blogApi.getBySlug(slug); // GET /blogs/slug/{slug}
         if (cancelled) return;
-        setPost(data ?? null);
+        setPost(data);
       } catch (err) {
         if (cancelled) return;
         setPost(null);
-        setError(err.response?.status === 404 ? 'Article not found.' : 'This article could not be loaded.');
+        setError(err.response?.status === 404 ? 'not-found' : 'failed');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -66,7 +72,7 @@ const BlogDetail = () => {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, reloadKey]);
 
   // Önceki/sonraki ve ilgili yazılar için yayınlanmış yazı listesi (başarısız olursa bölümler gizlenir)
   useEffect(() => {
@@ -92,12 +98,23 @@ const BlogDetail = () => {
         <StateMessage
           tone="error"
           icon="error"
-          title={error || 'Article not found.'}
-          text="The article you're looking for doesn't exist or may have been removed."
+          title={notFound ? 'Article not found' : 'This article could not be loaded'}
+          text={
+            notFound
+              ? "The article you're looking for doesn't exist or may have been removed."
+              : 'Something went wrong while loading it. Check your connection and try again.'
+          }
           action={
-            <Button to="/blog" icon="arrow_back">
-              Back to Blog
-            </Button>
+            <div className="flex flex-wrap justify-center gap-3">
+              {notFound ? null : (
+                <Button onClick={() => setReloadKey((k) => k + 1)} icon="refresh">
+                  Retry
+                </Button>
+              )}
+              <Button to="/blog" variant={notFound ? 'primary' : 'outline'} icon="arrow_back">
+                Back to Blog
+              </Button>
+            </div>
           }
         />
       </div>
@@ -145,7 +162,7 @@ const BlogDetail = () => {
               {tags.map((tag) => (
                 <span
                   key={tag}
-                  className="bg-surface-container-low border border-outline-variant px-2.5 py-0.5 font-mono text-label-mono-xs text-brand-accent uppercase tracking-wider"
+                  className="bg-brand-surface border border-outline-variant px-2.5 py-0.5 font-mono text-label-mono-xs text-brand-accent uppercase tracking-wider"
                 >
                   [{tag}]
                 </span>
@@ -155,7 +172,7 @@ const BlogDetail = () => {
 
           <h1 className="font-display text-display-lg-mobile md:text-headline-lg text-primary mb-6">{post.title}</h1>
 
-          <div className="p-3 bg-surface-container-low border border-outline-variant flex flex-wrap items-center justify-between font-mono text-label-mono-xs text-on-surface-variant gap-x-4 gap-y-2 uppercase">
+          <div className="p-3 bg-brand-surface border border-outline-variant flex flex-wrap items-center justify-between font-mono text-label-mono-xs text-on-surface-variant gap-x-4 gap-y-2 uppercase">
             <div className="flex flex-wrap items-center gap-3">
               <span>
                 Published: <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
@@ -173,7 +190,7 @@ const BlogDetail = () => {
 
         {/* Kapak görseli */}
         {post.coverImgUrl ? (
-          <figure className="max-w-[720px] mx-auto mb-10 border border-outline-variant bg-surface-container-low p-2">
+          <figure className="max-w-[720px] mx-auto mb-10 border border-outline-variant bg-brand-surface p-2">
             <img src={post.coverImgUrl} alt={post.title} className="w-full max-h-[420px] object-cover border border-outline-variant" />
           </figure>
         ) : null}
@@ -188,28 +205,29 @@ const BlogDetail = () => {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-8 border-b border-outline-variant">
             <span className="font-mono text-label-mono text-on-surface-variant tracking-wider uppercase">// Share article:</span>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <a
-                className={shareBtn}
+              <Button
                 href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(post.title)}`}
                 target="_blank"
                 rel="noopener noreferrer"
+                variant="outline"
+                size="sm"
+                icon="share"
               >
-                <Icon name="share" className="text-[14px]" />
-                <span>X / Twitter</span>
-              </a>
-              <a
-                className={shareBtn}
+                X / Twitter
+              </Button>
+              <Button
                 href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(pageUrl)}`}
                 target="_blank"
                 rel="noopener noreferrer"
+                variant="outline"
+                size="sm"
+                icon="link"
               >
-                <Icon name="link" className="text-[14px]" />
-                <span>LinkedIn</span>
-              </a>
-              <button type="button" className={shareBtn} onClick={copyLink}>
-                <Icon name={copied ? 'check' : 'content_copy'} className="text-[14px]" />
+                LinkedIn
+              </Button>
+              <Button onClick={copyLink} variant="outline" size="sm" icon={copied ? 'check' : 'content_copy'}>
                 <span aria-live="polite">{copied ? 'Copied!' : 'Copy link'}</span>
-              </button>
+              </Button>
             </div>
           </div>
 

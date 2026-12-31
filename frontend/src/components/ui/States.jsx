@@ -11,6 +11,16 @@ export const LoadingState = ({ label = 'LOADING', className = '' }) => (
   </div>
 );
 
+// Yüklenen kartın yerini tutan iskelet. Boyu gerçek karta yakın olmalı ki içerik gelince sayfa az kaysın.
+export const SkeletonCard = ({ className = '' }) => (
+  <div aria-hidden="true" className={`border border-brand-border bg-brand-surface p-5 flex flex-col gap-4 ${className}`}>
+    <div className="h-5 w-2/3 bg-brand-raised animate-pulse"></div>
+    <div className="h-4 w-full bg-brand-raised animate-pulse"></div>
+    <div className="h-4 w-4/5 bg-brand-raised animate-pulse"></div>
+    <div className="mt-auto h-11 w-1/2 bg-brand-raised animate-pulse"></div>
+  </div>
+);
+
 // Hata / boş durum kutusu
 export const StateMessage = ({ icon = 'info', tone = 'default', title, text, action, className = '' }) => {
   const isError = tone === 'error';

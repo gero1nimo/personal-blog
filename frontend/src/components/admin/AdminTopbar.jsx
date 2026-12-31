@@ -1,6 +1,7 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import Icon from "../ui/Icon";
 import { clearToken } from "../../services/api";
+import { clearDrafts } from "../../hooks/useFormDraft";
 import { initials } from "../../utils/format";
 
 // Rota -> başlık ve iz (breadcrumb) metni
@@ -18,6 +19,7 @@ const AdminTopbar = ({ user, onMenuClick, menuOpen }) => {
 
   const handleLogout = () => {
     clearToken();
+    clearDrafts(); // bilerek çıkış: kaydedilmemiş taslaklar kalmasın
     navigate("/admin/login", { replace: true });
   };
 

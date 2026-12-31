@@ -27,6 +27,14 @@ export const isLoggedIn = () => {
   }
 };
 
+// Oturum dolduğu için giriş sayfasına gidiliyor mu? Formlar bu durumda "sayfadan ayrılma" uyarısı göstermez.
+let sessionRedirecting = false;
+export const isSessionRedirecting = () => sessionRedirecting;
+// Geri tuşu sayfayı tarayıcı önbelleğinden olduğu gibi getirebilir; bayrak açık kalmasın
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) sessionRedirecting = false;
+});
+
 // ---------------------------------------------------------------- axios örneği
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -48,6 +56,7 @@ api.interceptors.response.use(
       // Token süresi doldu (15 dk) ya da geçersiz: temizle ve giriş sayfasına gönder
       clearToken();
       if (window.location.pathname !== '/admin/login') {
+        sessionRedirecting = true;
         window.location.href = '/admin/login';
       }
     }

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import Icon from './ui/Icon';
+import Button from './ui/Button';
 import { useProfile } from '../context/profile';
 import { initials } from '../utils/format';
 import { splitName } from '../utils/profile';
@@ -15,31 +16,34 @@ const navLinks = [
 const linkBase =
   "relative py-1 font-mono text-label-mono uppercase tracking-widest transition-colors after:content-[''] after:absolute after:bottom-0 after:left-0 after:h-0.5 after:bg-brand-accent after:transition-all";
 
-const Navbar = () => {
+// Menünün açık/kapalı durumu PublicLayout'tadır: menü açıkken arkadaki sayfayı da o devre dışı bırakır.
+const Navbar = ({ isMenuOpen, onMenuChange }) => {
   const { name } = useProfile();
   const { firstName, lastName } = splitName(name);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const location = useLocation();
+  const toggleRef = useRef(null);
 
-  // Sayfa değişince mobil menüyü kapat
-  const [lastPath, setLastPath] = useState(location.pathname + location.hash);
-  if (lastPath !== location.pathname + location.hash) {
-    setLastPath(location.pathname + location.hash);
-    setIsMenuOpen(false);
-  }
-
-  // Menü açıkken Escape ile kapanır ve arka plan kaydırılmaz
+  // Menü açıkken Escape ile kapanır (odak menü düğmesine döner) ve arka plan kaydırılmaz.
+  // Ekran masaüstü genişliğine çıkarsa menü CSS ile gizlenir; sayfa kilitli kalmasın diye state de kapatılır.
   useEffect(() => {
     if (!isMenuOpen) return undefined;
-    const onKey = (e) => e.key === 'Escape' && setIsMenuOpen(false);
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      onMenuChange(false);
+      toggleRef.current?.focus();
+    };
+    const desktop = window.matchMedia('(min-width: 48rem)'); // Tailwind md
+    const onDesktop = (e) => e.matches && onMenuChange(false);
     document.addEventListener('keydown', onKey);
+    desktop.addEventListener('change', onDesktop);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', onKey);
+      desktop.removeEventListener('change', onDesktop);
       document.body.style.overflow = prevOverflow;
     };
-  }, [isMenuOpen]);
+  }, [isMenuOpen, onMenuChange]);
 
   const desktopClass = ({ isActive }, hash) => {
     const active = hash ? location.pathname === '/' && location.hash === '#skills' : isActive;
@@ -68,17 +72,15 @@ const Navbar = () => {
               {link.label}
             </NavLink>
           ))}
-          <Link
-            to="/#contact"
-            className="px-6 py-2.5 rounded-full border border-brand-accent text-brand-accent font-display font-medium text-xs uppercase tracking-wider hover:bg-brand-accent hover:text-black transition-all shadow-[0_0_15px_rgba(0,240,255,0.2)]"
-          >
+          <Button to="/#contact" variant="outline">
             Contact Me
-          </Link>
+          </Button>
         </nav>
 
         <button
+          ref={toggleRef}
           type="button"
-          onClick={() => setIsMenuOpen((open) => !open)}
+          onClick={() => onMenuChange(!isMenuOpen)}
           className="md:hidden w-11 h-11 flex items-center justify-center border border-brand-border text-brand-ink hover:border-brand-accent hover:text-brand-accent transition-colors"
           aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={isMenuOpen}
@@ -97,9 +99,6 @@ const Navbar = () => {
           className="md:hidden fixed inset-x-0 top-16 bottom-0 z-40 bg-brand-black border-t border-brand-border grid-bg overflow-y-auto"
         >
           <div className="px-4 py-6 flex flex-col">
-            <span className="font-mono text-label-mono-xs text-outline uppercase tracking-widest mb-3">
-              // NAVIGATION
-            </span>
             {[{ to: '/', label: 'Home' }, ...navLinks].map((link, index) => (
               <NavLink
                 key={link.to}
@@ -112,18 +111,15 @@ const Navbar = () => {
                 }
               >
                 <span>
-                  <span className="font-mono text-label-mono text-outline mr-3">0{index + 1}</span>
+                  <span aria-hidden="true" className="font-mono text-label-mono text-outline mr-3">0{index + 1}</span>
                   {link.label}
                 </span>
                 <Icon name="arrow_forward" className="text-[20px]" />
               </NavLink>
             ))}
-            <Link
-              to="/#contact"
-              className="mt-8 min-h-12 flex items-center justify-center rounded-full bg-brand-accent text-black font-display font-semibold uppercase tracking-wider shadow-[0_0_20px_rgba(0,240,255,0.3)]"
-            >
+            <Button to="/#contact" size="lg" className="mt-8">
               Contact Me
-            </Link>
+            </Button>
           </div>
         </nav>
       )}

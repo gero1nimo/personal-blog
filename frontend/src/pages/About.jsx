@@ -4,6 +4,7 @@ import { CornerBrackets } from '../components/ui/Decor';
 import Button from '../components/ui/Button';
 import Icon from '../components/ui/Icon';
 import { useProfile } from '../context/profile';
+import usePageMeta from '../hooks/usePageMeta';
 import { QUICK_STATS, VALUES } from '../data/profile';
 import { formatPeriod, initials } from '../utils/format';
 import { availabilityLabel, ongoingFirst, splitName } from '../utils/profile';
@@ -60,17 +61,19 @@ const About = () => {
   const educations = ongoingFirst(profile.educations);
   const { skillGroups, certificates } = profile;
 
+  usePageMeta({ title: 'About', description: profile.bio });
+
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 w-full py-8 md:py-12 space-y-14 md:space-y-16">
       {/* Giriş / kimlik */}
-      <section aria-labelledby="about-title" className="border border-outline-variant bg-surface-container-low relative p-5 md:p-10 cyber-notch">
+      <section aria-labelledby="about-title" className="border border-outline-variant bg-brand-surface relative p-5 md:p-10 cyber-notch">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant pb-4 mb-8">
           <div className="flex items-center gap-2">
             <span aria-hidden="true" className="w-2 h-2 bg-brand-accent"></span>
             <span className="font-mono text-label-mono text-on-surface-variant uppercase tracking-widest">About me // Profile</span>
           </div>
-          <div className="font-mono text-label-mono-xs text-brand-accent tracking-widest border border-outline-variant px-2 py-0.5 bg-surface-container-lowest uppercase">
-            LOC // {profile.location}
+          <div className="font-mono text-label-mono-xs text-brand-accent tracking-widest border border-outline-variant px-2 py-0.5 bg-brand-black uppercase">
+            {profile.location}
           </div>
         </div>
 
@@ -90,7 +93,7 @@ const About = () => {
 
             <dl className="grid grid-cols-3 gap-2 sm:gap-4 pt-4 border-t border-outline-variant">
               {QUICK_STATS.map((stat) => (
-                <div key={stat.label} className="bg-surface-container-lowest p-3 border border-outline-variant flex flex-col-reverse">
+                <div key={stat.label} className="bg-brand-black p-2 sm:p-3 border border-outline-variant flex flex-col-reverse justify-end">
                   <dt className="font-mono text-label-mono-xs text-on-surface-variant uppercase mt-1">{stat.label}</dt>
                   <dd className="font-display text-headline-sm text-brand-accent font-bold">{stat.value}</dd>
                 </div>
@@ -111,7 +114,7 @@ const About = () => {
 
           {/* Portre kartı: fotoğraf yoksa baş harfler gösterilir */}
           <div className="lg:col-span-5 flex flex-col items-center">
-            <div className="relative w-full max-w-md border border-outline-variant bg-surface-container-lowest p-3">
+            <div className="relative w-full max-w-md border border-outline-variant bg-brand-black p-3">
               <CornerBrackets size="w-2.5 h-2.5" inset="-top-1 -left-1 -right-1 -bottom-1" />
               <div className="relative overflow-hidden border border-outline-variant aspect-square bg-linear-to-br from-brand-surface-alt via-brand-surface to-brand-black flex items-center justify-center">
                 <div aria-hidden="true" className="absolute inset-0 engineering-grid opacity-70"></div>
@@ -122,16 +125,16 @@ const About = () => {
                     {initials(profile.name)}
                   </span>
                 )}
-                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 bg-surface-container-lowest/90 border border-outline-variant px-3 py-2 backdrop-blur-sm">
+                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 bg-brand-black/90 border border-outline-variant px-3 py-2 backdrop-blur-sm">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span aria-hidden="true" className="w-2 h-2 shrink-0 rounded-full bg-brand-accent animate-pulse shadow-[0_0_8px_#00f0ff]"></span>
+                    <span aria-hidden="true" className="w-2 h-2 shrink-0 bg-brand-accent"></span>
                     <span className="font-mono text-label-mono text-primary font-bold uppercase truncate">
                       Status // {availabilityLabel(profile)}
                     </span>
                   </div>
                 </div>
               </div>
-              <div className="mt-3 flex items-center justify-between font-mono text-label-mono-xs text-on-surface-variant px-1 uppercase">
+              <div className="mt-3 flex items-center justify-between gap-3 font-mono text-label-mono-xs text-on-surface-variant px-1 uppercase">
                 <span>{profile.role}</span>
                 <span>{profile.location}</span>
               </div>
@@ -149,12 +152,11 @@ const About = () => {
           title="Work Experience"
           meta={
             <>
-              <span>INDEX: CHRONOLOGICAL</span>
+              <span>NEWEST FIRST</span>
               <span className="text-brand-accent">|</span>
-              <span>{experiences.length} ENTRIES</span>
+              <span>{experiences.length} {experiences.length === 1 ? 'ENTRY' : 'ENTRIES'}</span>
             </>
           }
-          ornament="chevron"
         />
         <ol className="relative pl-6 md:pl-10 space-y-8 before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-outline-variant">
           {experiences.map((exp) => (
@@ -174,7 +176,7 @@ const About = () => {
       {/* Eğitim ve sertifikalar */}
       {educations.length + certificates.length > 0 ? (
       <section aria-labelledby="education-title" className="space-y-8">
-        <SectionHeader id="education-title" eyebrow=">> BACKGROUND" title="Education" ornament="chevron" />
+        <SectionHeader id="education-title" eyebrow=">> BACKGROUND" title="Education" />
         <ol className="relative pl-6 md:pl-10 space-y-8 before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-outline-variant">
           {educations.map((edu) => (
             <Milestone key={edu.id ?? edu.degree} eyebrow={edu.school} title={edu.degree} period={formatPeriod(edu)} description={edu.description} />
@@ -198,20 +200,15 @@ const About = () => {
       <section aria-labelledby="skills-summary-title" className="space-y-8">
         <SectionHeader
           id="skills-summary-title"
-          eyebrow=">> CAPABILITY_MATRIX"
           title="Skills Summary"
           meta={<span>{skillGroups.reduce((n, g) => n + g.skills.length, 0)} SKILLS</span>}
-          ornament="wave"
         />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {skillGroups.map((group, i) => (
-            <div key={group.key} className="border border-outline-variant bg-surface-container-low p-5 md:p-6 space-y-4 hover:border-brand-accent transition-all">
-              <div className="flex items-center justify-between border-b border-outline-variant pb-3">
-                <div className="flex items-center gap-2">
-                  <Icon name={SKILL_ICONS[i % SKILL_ICONS.length]} className="text-brand-accent text-[20px]" />
-                  <h3 className="font-display text-headline-sm text-primary">{group.title}</h3>
-                </div>
-                <span className="font-mono text-label-mono-xs text-brand-accent">[CAT_0{i + 1}]</span>
+            <div key={group.key} className="border border-outline-variant bg-brand-surface p-5 md:p-6 space-y-4 hover:border-brand-accent transition-all">
+              <div className="flex items-center gap-2 border-b border-outline-variant pb-3">
+                <Icon name={SKILL_ICONS[i % SKILL_ICONS.length]} className="text-brand-accent text-[20px]" />
+                <h3 className="font-display text-headline-sm text-primary">{group.title}</h3>
               </div>
               <p className="text-body-sm text-on-surface-variant">{group.description}</p>
               <ul className="flex flex-wrap gap-2 pt-2">
@@ -234,7 +231,7 @@ const About = () => {
         <SectionHeader id="values-title" eyebrow=">> WHAT DRIVES ME" title="Core Values" />
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {VALUES.map((value) => (
-            <li key={value.title} className="border border-outline-variant bg-surface-container-low p-5 md:p-6 hover:border-brand-accent transition-colors">
+            <li key={value.title} className="border border-outline-variant bg-brand-surface p-5 md:p-6 hover:border-brand-accent transition-colors">
               <Icon name={value.icon} className="text-brand-accent text-[24px] mb-4" />
               <h3 className="font-display text-headline-sm text-primary mb-2">{value.title}</h3>
               <p className="text-body-sm text-on-surface-variant">{value.description}</p>
@@ -244,12 +241,12 @@ const About = () => {
       </section>
 
       {/* Kapanış CTA */}
-      <section className="border-2 border-brand-accent bg-surface-container-lowest p-6 md:p-12 relative shadow-[0_0_24px_rgba(0,240,255,0.2)]">
+      <section className="border border-brand-accent bg-brand-surface p-6 md:p-12">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div className="space-y-3 max-w-2xl">
             <div className="flex items-center gap-2 font-mono text-label-mono text-brand-accent uppercase tracking-widest">
-              <span aria-hidden="true" className="w-2 h-2 bg-brand-accent animate-ping"></span>
-              <span>Open inquiry channel</span>
+              <span aria-hidden="true" className="w-2 h-2 bg-brand-accent"></span>
+              <span>Contact</span>
             </div>
             <h2 className="font-display text-headline-lg-mobile md:text-headline-lg text-primary uppercase">Want to know more?</h2>
             <p className="text-body-md text-on-surface-variant">

@@ -6,6 +6,7 @@ import {
   adminContactApi,
   getErrorMessage,
 } from "../../services/api";
+import Button from "../../components/ui/Button";
 import Icon from "../../components/ui/Icon";
 import { StatusChip } from "../../components/ui/Chips";
 import { Alert } from "../../components/ui/States";
@@ -133,15 +134,9 @@ const Dashboard = () => {
               İçerik yayın durumlarını, projeleri ve gelen mesajları buradan takip edebilirsiniz.
             </p>
           </div>
-          <a
-            href="/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="bg-brand-accent text-surface-container-lowest font-display text-[13px] font-bold px-4 py-2.5 min-h-11 flex items-center gap-2 hover:brightness-110 hover:shadow-[0_0_16px_rgba(0,240,255,0.4)] transition-all"
-          >
-            <span>Siteyi Görüntüle</span>
-            <Icon name="open_in_new" className="text-[16px]" />
-          </a>
+          <Button href="/" target="_blank" rel="noopener noreferrer" iconRight="open_in_new">
+            Siteyi Görüntüle
+          </Button>
         </div>
       </div>
 
@@ -206,7 +201,7 @@ const Dashboard = () => {
               <tr className="border-b border-outline-variant bg-surface-container-lowest/60 text-outline font-mono text-label-mono">
                 <th scope="col" className="py-3 px-4 w-28">TÜR</th>
                 <th scope="col" className="py-3 px-4">BAŞLIK</th>
-                <th scope="col" className="py-3 px-4 w-40 hidden md:table-cell">DURUM</th>
+                <th scope="col" className="py-3 px-4 w-44 hidden md:table-cell">DURUM</th>
                 <th scope="col" className="py-3 px-4 w-32">TARİH</th>
                 <th scope="col" className="py-3 px-4 w-24 text-right">İŞLEM</th>
               </tr>

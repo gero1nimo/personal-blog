@@ -1,18 +1,19 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { projectsApi } from '../services/api';
 import { FramedTitle } from './ui/SectionTitle';
-import { ProjectTile } from './ProjectCard';
+import { ProjectCard } from './ProjectCard';
+import Button from './ui/Button';
+import { SkeletonCard, StateMessage } from './ui/States';
 import { PROJECT_STATUS_LABEL_EN } from './ui/status';
 import { useProfile } from '../context/profile';
 
-const MAX_TILES = 6;
+const MAX_CARDS = 6;
 
-// Ana sayfadaki "Portfolio" bölümü: öne çıkan projeler önce gelir, en fazla 6 karo.
+// Ana sayfadaki "Portfolio" bölümü: öne çıkan projeler önce gelir, en fazla 6 kart.
 const FeaturedProjectBanner = () => {
   const profile = useProfile();
   const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState('loading'); // loading | ready | error
   const [filter, setFilter] = useState('all');
 
   useEffect(() => {
@@ -26,12 +27,10 @@ const FeaturedProjectBanner = () => {
         const items = data?.items ?? [];
         const featured = items.filter((p) => p.featured);
         const others = items.filter((p) => !p.featured);
-        setProjects([...featured, ...others].slice(0, MAX_TILES));
+        setProjects([...featured, ...others].slice(0, MAX_CARDS));
+        setStatus('ready');
       } catch {
-        if (cancelled) return;
-        setProjects([]);
-      } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setStatus('error');
       }
     };
 
@@ -41,14 +40,14 @@ const FeaturedProjectBanner = () => {
     };
   }, []);
 
-  // Yükleniyorken ya da hiç proje yoksa bölümü tamamen gizle.
-  if (loading || projects.length === 0) return null;
+  // Hiç proje yoksa bölüm gizlenir. Yüklenirken iskelet kartlar yer tutar.
+  if (status === 'ready' && projects.length === 0) return null;
 
-  const statuses = [...new Set(projects.map((p) => p.status).filter(Boolean))];
+  const projectStatuses = [...new Set(projects.map((p) => p.status).filter(Boolean))];
   const visible = filter === 'all' ? projects : projects.filter((p) => p.status === filter);
   const tabs = [
     { key: 'all', label: 'All', count: projects.length },
-    ...statuses.map((s) => ({
+    ...projectStatuses.map((s) => ({
       key: s,
       label: PROJECT_STATUS_LABEL_EN[s] ?? s,
       count: projects.filter((p) => p.status === s).length,
@@ -87,26 +86,29 @@ const FeaturedProjectBanner = () => {
           ) : null}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 mt-8">
-          {visible.map((project) => (
-            <ProjectTile key={project.id} project={project} />
-          ))}
-        </div>
+        {status === 'loading' ? (
+          <p role="status" className="sr-only">
+            Loading projects
+          </p>
+        ) : null}
+        {status === 'error' ? (
+          <StateMessage tone="error" icon="cloud_off" title="Projects could not be loaded" text="Please try again later." />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+            {status === 'loading'
+              ? [0, 1, 2].map((n) => <SkeletonCard key={n} className="min-h-72" />)
+              : visible.map((project) => <ProjectCard key={project.id} project={project} headingLevel="h3" />)}
+          </div>
+        )}
 
-        <div className="mt-14 text-center font-mono text-sm text-slate-400 tracking-wider">
-          //{' '}
-          <Link to="/portfolio" className="text-brand-accent hover:underline underline-offset-4">
+        <div className="mt-12 flex flex-wrap items-center justify-center gap-3">
+          <Button to="/portfolio" variant="outline" iconRight="arrow_forward">
             See all projects
-          </Link>
+          </Button>
           {profile.githubUrl ? (
-            <>
-              {' '}
-              or check{' '}
-              <a href={profile.githubUrl} target="_blank" rel="noopener noreferrer" className="text-slate-300 hover:text-brand-accent">
-                GitHub
-              </a>{' '}
-              for more.
-            </>
+            <Button href={profile.githubUrl} target="_blank" rel="noopener noreferrer" variant="ghost" iconRight="open_in_new">
+              GitHub
+            </Button>
           ) : null}
         </div>
       </div>

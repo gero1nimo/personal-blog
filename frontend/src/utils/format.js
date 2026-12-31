@@ -37,18 +37,6 @@ export const formatPeriod = ({ startDate, endDate }) => {
   return start === end ? start : `${start} - ${end}`;
 };
 
-// "FastAPI" -> "FA", "Kubernetes" -> "KUB": beceri kartlarındaki kısa rozet metni
-export const abbreviate = (text = '') => {
-  const words = text.replace(/[^\p{L}\p{N}+#\s]/gu, ' ').trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return '';
-  if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
-  return words
-    .slice(0, 3)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase();
-};
-
 // Ad soyaddan baş harfler: "Mehmet Akif" -> "MA"
 export const initials = (name = '') =>
   name
@@ -69,6 +57,3 @@ export const slugify = (text = '') =>
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-
-// Sıra numarasını "0x01" biçiminde gösterir (kart başlık şeridi için)
-export const hexIndex = (n) => `0x${n.toString(16).toUpperCase().padStart(2, '0')}`;

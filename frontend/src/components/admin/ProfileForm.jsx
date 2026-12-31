@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { adminProfileApi, getErrorMessage, mediaApi } from "../../services/api";
+import { useRef, useState } from "react";
+import { adminProfileApi, getErrorMessage, mediaApi, profileApi } from "../../services/api";
+import useFormDraft, { isSameData } from "../../hooks/useFormDraft";
+import ConfirmDialog from "./ConfirmDialog";
 import { AdminPanel, TagInput, Toggle } from "./FormControls";
 import Button from "../ui/Button";
 import FormField from "../ui/FormField";
@@ -28,8 +30,28 @@ const toPayload = (form) => ({
   certificates: form.certificates.map((c) => ({ ...c, url: c.url.trim() || null })),
 });
 
-const ProfileForm = ({ initial, isNew, onSaved }) => {
-  const [form, setForm] = useState(() => toForm(initial));
+const hasTexts = (obj, fields) => fields.every((f) => typeof obj?.[f] === "string");
+
+// Depodan okunan taslak bu formun beklediği biçimde mi? Değilse yok sayılır, sayfa çökmez.
+const isValidDraft = (value) =>
+  hasTexts(value, [...TEXT_FIELDS, ...OPTIONAL_FIELDS]) &&
+  typeof value.availableForHire === "boolean" &&
+  Array.isArray(value.skillGroups) &&
+  value.skillGroups.every(
+    (g) =>
+      hasTexts(g, ["key", "title", "description"]) &&
+      Array.isArray(g.skills) &&
+      g.skills.every((s) => typeof s === "string")
+  ) &&
+  Array.isArray(value.certificates) &&
+  value.certificates.every((c) => hasTexts(c, Object.keys(EMPTY_CERTIFICATE)));
+
+// onReload: profili sunucudan yeniden yükler (kayıttan sonra ya da başka yerde değiştiği anlaşılınca)
+const ProfileForm = ({ initial, isNew, onReload }) => {
+  const draft = useFormDraft({ draftKey: "profile", source: initial, toForm, isValid: isValidDraft });
+  const form = draft.value;
+  const formRef = useRef(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -37,7 +59,7 @@ const ProfileForm = ({ initial, isNew, onSaved }) => {
 
   const setField = (name, value) => {
     setSaved(false);
-    setForm((f) => ({ ...f, [name]: value }));
+    draft.setValue((f) => ({ ...f, [name]: value }));
   };
   const setItem = (list, index, patch) =>
     setField(list, form[list].map((item, i) => (i === index ? { ...item, ...patch } : item)));
@@ -60,18 +82,42 @@ const ProfileForm = ({ initial, isNew, onSaved }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (draft.hasConflict) return; // önce hangi halin kalacağı seçilmeli
     setSaving(true);
     setError("");
     setSaved(false);
     try {
-      await adminProfileApi.save(toPayload(form));
+      // PUT bütün profili değiştirir: form açıkken başka sekmeden kaydedilmiş bir değişikliği ezmemek için önce bak
+      const latest = await profileApi.get();
+      if (latest && !isSameData(toForm(latest), draft.base)) {
+        setError("Profil bu arada başka bir yerde değişmiş, kaydedilmedi. Kontrol edip yeniden dene.");
+        onReload();
+        return;
+      }
+      draft.markSaved(form, toForm(await adminProfileApi.save(toPayload(form))));
       setSaved(true);
-      onSaved();
+      onReload();
     } catch (err) {
       setError(getErrorMessage(err, "Profil kaydedilemedi."));
     } finally {
       setSaving(false);
     }
+  };
+
+  // Tıklanan düğme ekrandan kalkacağı için odak forma taşınır; yoksa klavye kullanıcısı sayfanın başına düşer
+  const focusForm = () => formRef.current?.focus({ preventScroll: true });
+
+  const handleDiscard = () => {
+    draft.discard();
+    setConfirmDiscard(false);
+    setError("");
+    focusForm();
+  };
+
+  const handleKeepMine = () => {
+    draft.keepMine();
+    setError("");
+    focusForm();
   };
 
   // Tek satırlık metin alanı
@@ -90,7 +136,18 @@ const ProfileForm = ({ initial, isNew, onSaved }) => {
   );
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form ref={formRef} tabIndex={-1} aria-label="Profil" onSubmit={handleSubmit} className="space-y-6 focus:outline-none">
+      {draft.restored ? (
+        <Alert tone="info">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>Kaydedilmemiş taslağın geri yüklendi.</span>
+            <Button variant="outline" size="sm" icon="delete" onClick={() => setConfirmDiscard(true)}>
+              Taslağı sil
+            </Button>
+          </div>
+        </Alert>
+      ) : null}
+
       {isNew ? (
         <Alert tone="info">
           Veritabanında henüz profil yok. Form, sitede şu an görünen bilgilerle dolduruldu; kontrol edip kaydet.
@@ -186,7 +243,7 @@ const ProfileForm = ({ initial, isNew, onSaved }) => {
                 onChange={(skills) => setItem("skillGroups", i, { skills })}
                 placeholder="Beceri ekle ve Enter'a bas..."
               />
-              <Button variant="danger" size="sm" icon="delete" onClick={() => removeItem("skillGroups", i)}>
+              <Button variant="danger" size="sm" icon="delete" aria-label={`Grubu kaldır: ${group.title || i + 1}`} onClick={() => removeItem("skillGroups", i)}>
                 Grubu kaldır
               </Button>
             </fieldset>
@@ -222,7 +279,7 @@ const ProfileForm = ({ initial, isNew, onSaved }) => {
                   </FormField>
                 ))}
               </div>
-              <Button variant="danger" size="sm" icon="delete" onClick={() => removeItem("certificates", i)}>
+              <Button variant="danger" size="sm" icon="delete" aria-label={`Sertifikayı kaldır: ${cert.name || i + 1}`} onClick={() => removeItem("certificates", i)}>
                 Sertifikayı kaldır
               </Button>
             </fieldset>
@@ -239,12 +296,46 @@ const ProfileForm = ({ initial, isNew, onSaved }) => {
       </AdminPanel>
 
       <div className="sticky bottom-4 z-20 bg-surface-container-low border border-outline-variant shadow-2xl p-3 md:p-4 flex flex-wrap items-center justify-end gap-3">
-        {error ? <Alert tone="error" className="flex-1 min-w-60">{error}</Alert> : null}
-        {saved ? <Alert tone="success" className="flex-1 min-w-60">Profil kaydedildi.</Alert> : null}
-        <Button type="submit" icon="save" disabled={saving || uploading}>
+        {draft.hasConflict ? (
+          <Alert tone="error" className="basis-full">
+            <p>
+              Sen yazarken profil başka bir yerde değişmiş. Kendi yazdıklarınla devam edip kaydedersen oradaki değişiklikler silinir.
+            </p>
+            <div className="flex flex-wrap gap-2 mt-3">
+              <Button variant="outline" size="sm" onClick={() => setConfirmDiscard(true)}>
+                Güncel profili yükle
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleKeepMine}>
+                Yazdıklarımla devam et
+              </Button>
+            </div>
+          </Alert>
+        ) : null}
+        {/* Bölge hep sayfada durur, yalnızca metni değişir: ekran okuyucu değişikliği böyle duyurur */}
+        <p role="status" className="mr-auto flex items-center gap-2 font-mono text-label-mono text-warning">
+          {draft.isDirty ? (
+            <>
+              <span aria-hidden="true" className="w-2 h-2 shrink-0 bg-warning"></span>
+              Kaydedilmemiş değişiklikler var
+            </>
+          ) : null}
+        </p>
+        {error && !draft.hasConflict ? <Alert tone="error" className="flex-1 min-w-60">{error}</Alert> : null}
+        {saved && !draft.isDirty ? <Alert tone="success" className="flex-1 min-w-60">Profil kaydedildi.</Alert> : null}
+        <Button type="submit" icon="save" disabled={saving || uploading || draft.hasConflict}>
           {saving ? "Kaydediliyor..." : "Profili kaydet"}
         </Button>
       </div>
+
+      <ConfirmDialog
+        open={confirmDiscard}
+        title="Kaydedilmemiş değişiklikler silinsin mi?"
+        confirmLabel="Evet, sil"
+        onConfirm={handleDiscard}
+        onCancel={() => setConfirmDiscard(false)}
+      >
+        <p>Formda kaydetmediğin her şey silinir ve sitedeki güncel profil yüklenir. Bu işlem geri alınamaz.</p>
+      </ConfirmDialog>
     </form>
   );
 };

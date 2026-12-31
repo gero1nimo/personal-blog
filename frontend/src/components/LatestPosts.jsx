@@ -1,30 +1,34 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { blogApi } from '../services/api';
 import { FramedTitle, ZigzagDivider } from './ui/SectionTitle';
 import PostCard from './PostCard';
-import Icon from './ui/Icon';
+import Button from './ui/Button';
+import { SkeletonCard, StateMessage } from './ui/States';
 
 // Ana sayfadaki "Latest Posts" bölümü: son 3 yayınlanmış yazı. Yazı yoksa bölüm gizlenir.
+// Yüklenirken iskelet kartlar yer tutar; altındaki iletişim bölümü sonradan aşağı kaymasın.
 const LatestPosts = () => {
   const [posts, setPosts] = useState([]);
+  const [status, setStatus] = useState('loading'); // loading | ready | error
 
   useEffect(() => {
     let cancelled = false;
     blogApi
       .getAll({ size: 3 })
       .then((data) => {
-        if (!cancelled) setPosts(data?.items ?? []);
+        if (cancelled) return;
+        setPosts(data?.items ?? []);
+        setStatus('ready');
       })
       .catch(() => {
-        if (!cancelled) setPosts([]);
+        if (!cancelled) setStatus('error');
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  if (posts.length === 0) return null;
+  if (status === 'ready' && posts.length === 0) return null;
 
   return (
     <section id="blog" aria-labelledby="latest-posts-title" className="py-20 md:py-28 border-b border-brand-border">
@@ -33,18 +37,24 @@ const LatestPosts = () => {
           <FramedTitle id="latest-posts-title">Latest Posts</FramedTitle>
           <ZigzagDivider />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-          {posts.map((post) => (
-            <PostCard key={post.id} post={post} />
-          ))}
-        </div>
+        {status === 'loading' ? (
+          <p role="status" className="sr-only">
+            Loading posts
+          </p>
+        ) : null}
+        {status === 'error' ? (
+          <StateMessage tone="error" icon="cloud_off" title="Posts could not be loaded" text="Please try again later." />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+            {status === 'loading'
+              ? [0, 1, 2].map((n) => <SkeletonCard key={n} className="min-h-108" />)
+              : posts.map((post) => <PostCard key={post.id} post={post} />)}
+          </div>
+        )}
         <div className="mt-12 text-center">
-          <Link
-            to="/blog"
-            className="inline-flex items-center gap-2 min-h-11 font-mono text-label-mono uppercase tracking-widest text-brand-accent hover:text-brand-accent-hover"
-          >
-            View all articles <Icon name="arrow_forward" className="text-[16px]" />
-          </Link>
+          <Button to="/blog" variant="outline" iconRight="arrow_forward">
+            View all articles
+          </Button>
         </div>
       </div>
     </section>

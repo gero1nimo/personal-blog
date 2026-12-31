@@ -10,8 +10,7 @@ __pycache__/
 .ruff_cache/
 DOCKER_NOTES.md
 
-requirements-dev.in
-requirements-dev.txt
+
 
 v1_db.db
 dev.db.bak

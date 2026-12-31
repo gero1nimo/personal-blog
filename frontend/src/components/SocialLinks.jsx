@@ -1,4 +1,4 @@
-import { PROFILE } from '../data/profile';
+import { useProfile } from '../context/profile';
 
 const ICONS = {
   email: (
@@ -25,13 +25,14 @@ const STYLES = {
   plain: 'w-11 h-11 flex items-center justify-center text-slate-400 hover:text-brand-accent transition-colors',
 };
 
-// profile verilirse (profileApi) onun bağlantıları, yoksa varsayılan PROFILE kullanılır
-const SocialLinks = ({ variant = 'plain', profile, className = '' }) => {
+// Profilde boş bırakılan bağlantı gösterilmez
+const SocialLinks = ({ variant = 'plain', className = '' }) => {
+  const profile = useProfile();
   const links = [
-    { key: 'email', label: 'Email', href: `mailto:${profile?.email || PROFILE.email}` },
-    { key: 'github', label: 'GitHub', href: profile?.github_url || PROFILE.github, external: true },
-    { key: 'linkedin', label: 'LinkedIn', href: profile?.linkedin_url || PROFILE.linkedin, external: true },
-  ];
+    { key: 'email', label: 'Email', href: `mailto:${profile.email}` },
+    { key: 'github', label: 'GitHub', href: profile.githubUrl, external: true },
+    { key: 'linkedin', label: 'LinkedIn', href: profile.linkedinUrl, external: true },
+  ].filter((link) => link.href);
 
   return (
     <div className={`flex items-center ${variant === 'tile' ? 'gap-4' : 'gap-2'} ${className}`}>

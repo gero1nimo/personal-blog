@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { contactApi } from '../services/api';
-import { PROFILE } from '../data/profile';
+import { useProfile } from '../context/profile';
 import { FramedTitle, ZigzagDivider } from './ui/SectionTitle';
+import { availabilityLabel } from '../utils/profile';
 import FormField from './ui/FormField';
 import { underlineInput } from './ui/fieldStyles';
 import Icon from './ui/Icon';
@@ -44,6 +45,7 @@ const formatCooldown = (ms) => {
 };
 
 const ContactSection = () => {
+  const profile = useProfile();
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [fieldErrors, setFieldErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -136,20 +138,20 @@ const ContactSection = () => {
         <ul className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8 font-mono text-label-mono">
           <li>
             <a
-              href={`mailto:${PROFILE.email}`}
+              href={`mailto:${profile.email}`}
               className="flex items-center gap-3 min-h-14 px-4 py-3 border border-brand-border bg-brand-surface hover:border-brand-accent hover:text-brand-accent text-slate-300 transition-colors"
             >
               <Icon name="alternate_email" className="text-[20px] text-brand-accent" />
-              <span className="truncate normal-case">{PROFILE.email}</span>
+              <span className="truncate normal-case">{profile.email}</span>
             </a>
           </li>
           <li className="flex items-center gap-3 min-h-14 px-4 py-3 border border-brand-border bg-brand-surface text-slate-300">
             <Icon name="location_on" className="text-[20px] text-brand-accent" />
-            <span>{PROFILE.location}</span>
+            <span>{profile.location}</span>
           </li>
-          <li className="flex items-center gap-3 min-h-14 px-4 py-3 border border-brand-border bg-brand-surface text-emerald-400">
-            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span>{PROFILE.availability}</span>
+          <li className={`flex items-center gap-3 min-h-14 px-4 py-3 border border-brand-border bg-brand-surface ${profile.availableForHire ? 'text-emerald-400' : 'text-slate-400'}`}>
+            <span aria-hidden="true" className={`w-2 h-2 rounded-full ${profile.availableForHire ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`}></span>
+            <span>{availabilityLabel(profile)}</span>
           </li>
         </ul>
 

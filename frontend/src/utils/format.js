@@ -26,6 +26,17 @@ export const formatDateTimeTr = (iso) => {
       });
 };
 
+// "2026-10-01" -> "Oct 2026". Saat dilimi gün kaydırmasın diye UTC'de biçimlenir.
+const formatMonth = (isoDate) =>
+  new Date(isoDate).toLocaleDateString('en-US', { year: 'numeric', month: 'short', timeZone: 'UTC' });
+
+// Deneyim/eğitim dönemi: "Oct 2026 - Dec 2026"; bitiş boşsa "Oct 2026 - Present"
+export const formatPeriod = ({ startDate, endDate }) => {
+  const start = formatMonth(startDate);
+  const end = endDate ? formatMonth(endDate) : 'Present';
+  return start === end ? start : `${start} - ${end}`;
+};
+
 // "FastAPI" -> "FA", "Kubernetes" -> "KUB": beceri kartlarındaki kısa rozet metni
 export const abbreviate = (text = '') => {
   const words = text.replace(/[^\p{L}\p{N}+#\s]/gu, ' ').trim().split(/\s+/).filter(Boolean);

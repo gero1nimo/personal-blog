@@ -4,12 +4,13 @@ import { projectsApi } from '../services/api';
 import { FramedTitle } from './ui/SectionTitle';
 import { ProjectTile } from './ProjectCard';
 import { PROJECT_STATUS_LABEL_EN } from './ui/status';
-import { PROFILE } from '../data/profile';
+import { useProfile } from '../context/profile';
 
 const MAX_TILES = 6;
 
 // Ana sayfadaki "Portfolio" bölümü: öne çıkan projeler önce gelir, en fazla 6 karo.
 const FeaturedProjectBanner = () => {
+  const profile = useProfile();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
@@ -96,12 +97,17 @@ const FeaturedProjectBanner = () => {
           //{' '}
           <Link to="/portfolio" className="text-brand-accent hover:underline underline-offset-4">
             See all projects
-          </Link>{' '}
-          or check{' '}
-          <a href={PROFILE.github} target="_blank" rel="noopener noreferrer" className="text-slate-300 hover:text-brand-accent">
-            GitHub
-          </a>{' '}
-          for more.
+          </Link>
+          {profile.githubUrl ? (
+            <>
+              {' '}
+              or check{' '}
+              <a href={profile.githubUrl} target="_blank" rel="noopener noreferrer" className="text-slate-300 hover:text-brand-accent">
+                GitHub
+              </a>{' '}
+              for more.
+            </>
+          ) : null}
         </div>
       </div>
     </section>

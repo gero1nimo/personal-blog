@@ -7,7 +7,7 @@ import Icon from '../components/ui/Icon';
 import { LoadingState, StateMessage } from '../components/ui/States';
 import { searchInput } from '../components/ui/fieldStyles';
 import { PROJECT_STATUS_LABEL_EN, PROJECT_STATUS_TONE, STATUS_TONES } from '../components/ui/status';
-import { PROFILE } from '../data/profile';
+import { useProfile } from '../context/profile';
 
 const PAGE_SIZE = 9; // 3 sütunlu ızgarada 3 satır
 
@@ -15,6 +15,7 @@ const PAGE_SIZE = 9; // 3 sütunlu ızgarada 3 satır
 const statusLabel = (status) => (status === 'all' ? 'All' : PROJECT_STATUS_LABEL_EN[status] ?? status);
 
 const Portfolio = () => {
+  const { githubUrl } = useProfile();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -214,10 +215,11 @@ const Portfolio = () => {
       {/* Sayfalama ve kapanış notu */}
       <div className="mt-14 pt-8 border-t border-outline-variant flex flex-col items-center justify-center gap-6">
         {!loading && !error ? <Pagination page={currentPage} pages={pages} onChange={changePage} /> : null}
+        {githubUrl ? (
         <div className="flex flex-wrap items-center justify-center gap-2 text-on-surface-variant font-mono text-label-mono tracking-wider text-center">
           <span>// And many more builds on GitHub</span>
           <a
-            href={PROFILE.github}
+            href={githubUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="text-brand-accent hover:underline inline-flex items-center gap-1 font-bold min-h-11"
@@ -226,6 +228,7 @@ const Portfolio = () => {
             <Icon name="open_in_new" className="text-[14px]" />
           </a>
         </div>
+        ) : null}
       </div>
 
       {/* CTA */}

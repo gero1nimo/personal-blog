@@ -1,32 +1,14 @@
-import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { profileApi } from '../services/api';
-import { PROFILE } from '../data/profile';
+import { useProfile } from '../context/profile';
 import SocialLinks from './SocialLinks';
 import Icon from './ui/Icon';
+import { availabilityLabel } from '../utils/profile';
 
 const Hero = () => {
-  const [profile, setProfile] = useState(null);
-
-  useEffect(() => {
-    // Fetch profile data from backend (şimdilik null döner; varsayılanlar PROFILE'dan gelir)
-    const fetchProfile = async () => {
-      try {
-        const data = await profileApi.get();
-        setProfile(data);
-      } catch (error) {
-        console.error('Failed to fetch profile:', error);
-      }
-    };
-    fetchProfile();
-  }, []);
-
-  const name = profile?.name || PROFILE.name;
+  const profile = useProfile();
+  const { name, profileImage: photo, availableForHire: available } = profile;
   const [firstName, ...rest] = name.split(' ');
   const lastName = rest.join(' ');
-  // Profil ucu "available_for_hire" döndürmüyorsa, sitenin genel mesajı geçerli: fırsatlara açık
-  const available = profile?.available_for_hire ?? true;
-  const photo = profile?.profile_image || PROFILE.photo;
 
   return (
     <section
@@ -42,7 +24,7 @@ const Hero = () => {
               <span className={`absolute inset-0 rounded-full ${available ? 'bg-brand-accent animate-ping' : 'bg-slate-500'}`}></span>
               <span className={`relative w-2 h-2 rounded-full ${available ? 'bg-brand-accent' : 'bg-slate-500'}`}></span>
             </span>
-            <span className="uppercase">{available ? PROFILE.availability : 'Currently unavailable'}</span>
+            <span className="uppercase">{availabilityLabel(profile)}</span>
           </div>
 
           <p className="text-slate-400 font-mono text-sm tracking-widest uppercase mb-2">Hi, I am</p>
@@ -57,10 +39,10 @@ const Hero = () => {
               </span>
             ) : null}
           </h1>
-          <p className="text-lg md:text-xl text-slate-300 font-medium mb-3">{PROFILE.tagline}</p>
-          <p className="text-slate-400 max-w-xl text-base leading-relaxed mb-8">{PROFILE.bio}</p>
+          <p className="text-lg md:text-xl text-slate-300 font-medium mb-3">{profile.tagline}</p>
+          <p className="text-slate-400 max-w-xl text-base leading-relaxed mb-8">{profile.bio}</p>
 
-          <SocialLinks variant="tile" profile={profile} />
+          <SocialLinks variant="tile" />
         </div>
 
         {/* Sağ: çapraz kesimli panel ve portre kartı */}
@@ -94,7 +76,7 @@ const Hero = () => {
             <div className="absolute bottom-4 left-4 right-4 bg-brand-black/90 backdrop-blur-sm border border-brand-border p-3 rounded-xl flex items-center justify-between">
               <div>
                 <p className="font-mono text-label-mono text-brand-accent">STATUS</p>
-                <p className="text-xs text-slate-300 font-medium">{PROFILE.role}</p>
+                <p className="text-xs text-slate-300 font-medium">{profile.role}</p>
               </div>
               <span
                 aria-label={available ? 'Available' : 'Not available'}

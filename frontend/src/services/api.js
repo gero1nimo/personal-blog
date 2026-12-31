@@ -112,6 +112,7 @@ export const contactApi = {
 };
 
 // ---------------------------------------------------------------- Admin (token gerekir)
+// Deneyim ve eğitimde yalnızca create, update ve remove uçları var; liste public profille gelir.
 const adminCrud = (resource) => ({
   getAll: async ({ page = 1, size = 20 } = {}) =>
     (await api.get(`/admin/${resource}/`, { params: { page, size } })).data,
@@ -169,8 +170,21 @@ export const mediaApi = {
 };
 
 // ---------------------------------------------------------------- Profil
-// Backend'de profil ucu yok (tek kullanıcılı site). Hero bileşeni bu fonksiyonu çağırdığı
-// için bilerek null döner; Hero kendi varsayılan değerlerine düşer.
 export const profileApi = {
-  get: async () => null,
+  // Profil + deneyimler + eğitimler tek cevapta gelir. Henüz profil girilmediyse (404) null döner.
+  get: async () => {
+    try {
+      return (await api.get('/profile/', { timeout: 5000 })).data;
+    } catch (err) {
+      if (err.response?.status === 404) return null;
+      throw err;
+    }
+  },
 };
+
+export const adminProfileApi = {
+  // Tek satırlık kayıt: yoksa oluşturur, varsa tamamını değiştirir
+  save: async (data) => (await api.put('/admin/profile/', data)).data,
+};
+export const adminExperiencesApi = adminCrud('experiences');
+export const adminEducationsApi = adminCrud('educations');

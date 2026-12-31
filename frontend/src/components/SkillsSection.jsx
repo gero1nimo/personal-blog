@@ -1,8 +1,14 @@
 import { FramedTitle, ZigzagDivider } from './ui/SectionTitle';
-import { SKILL_GROUPS } from '../data/profile';
+import { useProfile } from '../context/profile';
 import { abbreviate } from '../utils/format';
 
+// Grupların sırasına göre renk (veritabanında görsel bilgi tutulmaz)
+const DOTS = ['bg-brand-accent', 'bg-amber-400', 'bg-slate-500'];
+
 const SkillsSection = () => {
+  const { skillGroups } = useProfile();
+  if (skillGroups.length === 0) return null;
+
   return (
     <section id="skills" aria-labelledby="skills-title" className="py-20 md:py-28 border-b border-brand-border">
       <div className="max-w-7xl mx-auto px-4 md:px-6">
@@ -12,12 +18,12 @@ const SkillsSection = () => {
         </div>
 
         <div className="space-y-12 md:space-y-14">
-          {SKILL_GROUPS.map((group) => (
+          {skillGroups.map((group, i) => (
             <div key={group.key}>
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-6">
-                <span aria-hidden="true" className={`w-2 h-2 rounded-full ${group.dot}`}></span>
+                <span aria-hidden="true" className={`w-2 h-2 rounded-full ${DOTS[i % DOTS.length]}`}></span>
                 <h3 className="font-mono text-xs uppercase tracking-widest text-slate-300 font-semibold">{group.title}</h3>
-                <span className="text-slate-500 text-sm">— {group.description}</span>
+                {group.description ? <span className="text-slate-500 text-sm">— {group.description}</span> : null}
               </div>
               <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                 {group.skills.map((skill) => (

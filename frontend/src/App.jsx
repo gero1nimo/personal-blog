@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import PublicLayout from './layouts/PublicLayout'
+import ProfileProvider from './context/ProfileProvider'
 import AdminLayout from './layouts/AdminLayout'
 
 import Home from './pages/Home'
@@ -14,6 +15,7 @@ import Dashboard from './pages/admin/Dashboard'
 import ProjectManager from './pages/admin/ProjectManager'
 import BlogManager from './pages/admin/BlogManager'
 import ContactMessages from './pages/admin/ContactMessages'
+import ProfileManager from './pages/admin/ProfileManager'
 import ProtectedRoute from './components/admin/ProtectedRoute'
 
 function App() {
@@ -21,7 +23,7 @@ function App() {
 
       <Routes>
         {/* Public routes */}
-        <Route element={<PublicLayout />}>
+        <Route element={<ProfileProvider><PublicLayout /></ProfileProvider>}>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
           <Route path="/portfolio" element={<Portfolio />} />
@@ -39,6 +41,7 @@ function App() {
             <Route path="/admin/dashboard" element={<Dashboard />} />
             <Route path="/admin/blog" element={<BlogManager />} />
             <Route path="/admin/projects" element={<ProjectManager />} />
+            <Route path="/admin/profile" element={<ProfileManager />} />
             <Route path="/admin/contact" element={<ContactMessages />} />
           </Route>
         </Route>

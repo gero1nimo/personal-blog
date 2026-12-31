@@ -7,6 +7,7 @@ const links = [
   { to: "/admin/dashboard", label: "Kontrol Paneli", icon: "dashboard" },
   { to: "/admin/blog", label: "Blog Yönetimi", icon: "edit_document" },
   { to: "/admin/projects", label: "Proje Yönetimi", icon: "folder_special" },
+  { to: "/admin/profile", label: "Profil & CV", icon: "badge" },
   { to: "/admin/contact", label: "İletişim Mesajları", icon: "mail", badge: true },
 ];
 

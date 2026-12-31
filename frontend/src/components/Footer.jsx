@@ -1,8 +1,9 @@
 import Icon from './ui/Icon';
 import SocialLinks from './SocialLinks';
-import { PROFILE } from '../data/profile';
+import { useProfile } from '../context/profile';
 
 const Footer = () => {
+  const profile = useProfile();
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
   return (
@@ -20,7 +21,7 @@ const Footer = () => {
         <SocialLinks variant="plain" />
 
         <p className="font-mono text-label-mono text-slate-500 text-center">
-          © {new Date().getFullYear()} {PROFILE.name}. All rights reserved.
+          © {new Date().getFullYear()} {profile.name}. All rights reserved.
         </p>
       </div>
     </footer>

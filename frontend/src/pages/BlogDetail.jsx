@@ -7,7 +7,7 @@ import Button from '../components/ui/Button';
 import Icon from '../components/ui/Icon';
 import { LoadingState, StateMessage } from '../components/ui/States';
 import { formatDate } from '../utils/format';
-import { PROFILE } from '../data/profile';
+import { useProfile } from '../context/profile';
 
 const shareBtn =
   'bg-surface-container-low border border-outline-variant hover:border-brand-accent hover:text-brand-accent text-on-surface font-mono text-label-mono-xs px-3 py-1.5 min-h-11 sm:min-h-9 transition-all duration-150 active:scale-95 flex items-center gap-1.5';
@@ -35,6 +35,7 @@ const NeighborLink = ({ post, direction }) => {
 };
 
 const BlogDetail = () => {
+  const profile = useProfile();
   const { slug } = useParams();
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -166,7 +167,7 @@ const BlogDetail = () => {
                 </>
               ) : null}
             </div>
-            <span>Author: {PROFILE.name}</span>
+            <span>Author: {profile.name}</span>
           </div>
         </header>
 

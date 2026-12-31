@@ -6,10 +6,14 @@ import LatestPosts from '../components/LatestPosts';
 import ContactSection from '../components/ContactSection';
 import { FramedTitle, ZigzagDivider } from '../components/ui/SectionTitle';
 import Icon from '../components/ui/Icon';
-import { PROFILE, QUICK_STATS, VALUES } from '../data/profile';
+import { useProfile } from '../context/profile';
+import { QUICK_STATS, VALUES } from '../data/profile';
 import { initials } from '../utils/format';
+import { splitName } from '../utils/profile';
 
 const Home = () => {
+  const profile = useProfile();
+
   return (
     <>
       {/* Hero Section */}
@@ -21,18 +25,18 @@ const Home = () => {
           aria-hidden="true"
           className="absolute -right-12 top-1/2 -translate-y-1/2 font-display text-[160px] md:text-[260px] font-black text-white/[0.02] select-none pointer-events-none"
         >
-          {initials(PROFILE.name)}
+          {initials(profile.name)}
         </div>
         <div className="max-w-4xl mx-auto px-4 md:px-6 text-center relative z-10">
-          <p className="font-mono text-xs text-brand-accent tracking-[0.3em] uppercase mb-4">{PROFILE.role}</p>
-          <h2 className="text-2xl md:text-3xl font-display font-semibold text-white leading-snug mb-6">{PROFILE.tagline}</h2>
-          <p className="text-slate-400 text-base leading-relaxed mb-8 max-w-2xl mx-auto">{PROFILE.bio}</p>
+          <p className="font-mono text-xs text-brand-accent tracking-[0.3em] uppercase mb-4">{profile.role}</p>
+          <h2 className="text-2xl md:text-3xl font-display font-semibold text-white leading-snug mb-6">{profile.tagline}</h2>
+          <p className="text-slate-400 text-base leading-relaxed mb-8 max-w-2xl mx-auto">{profile.bio}</p>
           <Link
             to="/about"
             className="inline-flex items-center gap-3 min-h-11 font-mono text-xs uppercase tracking-widest text-brand-accent group"
           >
             <span aria-hidden="true" className="w-px h-4 bg-brand-accent group-hover:h-6 transition-all"></span>
-            <span className="group-hover:translate-x-1 transition-transform">Read more about {PROFILE.firstName}</span>
+            <span className="group-hover:translate-x-1 transition-transform">Read more about {splitName(profile.name).firstName}</span>
             <span aria-hidden="true" className="w-px h-4 bg-brand-accent group-hover:h-6 transition-all"></span>
           </Link>
         </div>

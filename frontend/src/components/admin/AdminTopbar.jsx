@@ -8,6 +8,7 @@ const SECTIONS = {
   "/admin/dashboard": { crumb: "GENEL BAKIŞ", title: "Kontrol Paneli" },
   "/admin/blog": { crumb: "İÇERİK YÖNETİMİ", title: "Blog Yönetimi" },
   "/admin/projects": { crumb: "İÇERİK YÖNETİMİ", title: "Proje Yönetimi" },
+  "/admin/profile": { crumb: "İÇERİK YÖNETİMİ", title: "Profil & CV" },
   "/admin/contact": { crumb: "GELEN KUTUSU", title: "İletişim Mesajları" },
 };
 

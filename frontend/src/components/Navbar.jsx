@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import Icon from './ui/Icon';
-import { PROFILE } from '../data/profile';
+import { useProfile } from '../context/profile';
 import { initials } from '../utils/format';
+import { splitName } from '../utils/profile';
 
 const navLinks = [
   { to: '/about', label: 'About' },
@@ -15,6 +16,8 @@ const linkBase =
   "relative py-1 font-mono text-label-mono uppercase tracking-widest transition-colors after:content-[''] after:absolute after:bottom-0 after:left-0 after:h-0.5 after:bg-brand-accent after:transition-all";
 
 const Navbar = () => {
+  const { name } = useProfile();
+  const { firstName, lastName } = splitName(name);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const location = useLocation();
 
@@ -49,13 +52,13 @@ const Navbar = () => {
     <>
     <header className="sticky top-0 z-50 backdrop-blur-md bg-brand-black/80 border-b border-brand-border/60">
       <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 md:h-20 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-3 group" aria-label={`${PROFILE.name} — Home`}>
+        <Link to="/" className="flex items-center gap-3 group" aria-label={`${name} — Home`}>
           <span className="w-10 h-10 border-2 border-brand-accent flex items-center justify-center font-display font-bold text-brand-accent text-lg tracking-wider group-hover:bg-brand-accent group-hover:text-black transition-all">
-            {initials(PROFILE.name)}
+            {initials(name)}
           </span>
           <span className="font-display font-semibold text-lg tracking-tight text-white hidden sm:inline uppercase">
-            {PROFILE.firstName}
-            <span className="text-brand-accent">.{PROFILE.lastName}</span>
+            {firstName}
+            {lastName ? <span className="text-brand-accent">.{lastName}</span> : null}
           </span>
         </Link>
 

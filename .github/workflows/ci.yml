@@ -11,8 +11,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt   # paketleri kur
@@ -24,10 +24,28 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5 
       - uses: actions/setup-node@v5
         with:
           node-version: 24
       - run: npm ci 
       - run: npm run lint
       - run: npm run build
+
+  deploy:
+      needs: [frontend, backend]
+      runs-on: ubuntu-latest
+      timeout-minutes: 15
+      concurrency: deploy
+      steps:
+        - name: Yayınla
+          env:
+            SSH_KEY: ${{ secrets.SSH_KEY }}
+            SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+            TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+          run: |
+            mkdir -p ~/.ssh
+            echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            echo "$SSH_KEY" > ~/.ssh/key
+            chmod 600 ~/.ssh/key
+            ssh -i ~/.ssh/key "$TARGET" "cd /home/personal-blog && git pull --ff-only && docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build"

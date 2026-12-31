@@ -4,7 +4,9 @@ from .common import Page
 from .contact import ContactRead, ContactCreate, ContactUpdate
 from .project import ProjectCreate, ProjectUpdate, ProjectRead, ProjectBase, ProjectStatus
 from .user import UserRead, Token
-from .profile import ExperienceBase, ExperienceCreate, ExperienceRead, ExperienceUpdate, EducationBase, EducationCreate, EducationRead, EducationUpdate, ProfileBase, ProfileRead, ProfileWrite
+from .profile import ExperienceBase, ExperienceCreate, ExperienceRead, ExperienceUpdate
+from .profile import EducationBase, EducationCreate, EducationRead, EducationUpdate
+from .profile import ProfileBase, ProfileRead, ProfileWrite, ProfilePage
 __all__ = [
     "APIModel", 
     "ProjectBase", "ProjectCreate", "ProjectUpdate", "ProjectRead", "ProjectStatus",
@@ -14,5 +16,5 @@ __all__ = [
     "ContactCreate", "ContactUpdate", "ContactRead",
     "ExperienceBase", "ExperienceCreate", "ExperienceRead", "ExperienceUpdate",
     "EducationBase", "EducationCreate", "EducationRead", "EducationUpdate", 
-    "ProfileBase", "ProfileRead", "ProfileWrite"
+    "ProfileBase", "ProfileRead", "ProfileWrite", "ProfilePage"
 ]

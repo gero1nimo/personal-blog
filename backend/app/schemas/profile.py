@@ -44,7 +44,7 @@ class EducationBase(APIModel):
     degree: str = Field(min_length=1)
     description: str = Field(min_length=1)
     start_date: date
-    end_date: Optional[str] = None
+    end_date: Optional[date] = None
 
 class EducationCreate(EducationBase):
     ...
@@ -53,18 +53,18 @@ class EducationRead(EducationBase, ReadModel):
     ...
 
 class EducationUpdate(APIModel):
-    school: Optional[str] = None
-    degree: Optional[str] = None
-    description: Optional[str] = None
-    start_date: Optional[str] = None
-    end_date: Optional[str] = None
+    school: Optional[str] = Field(default=None, min_length=1)
+    degree: Optional[str] = Field(default=None, min_length=1)
+    description: Optional[str] = Field(default=None, min_length=1)
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
 
 class ExperienceBase(APIModel):
     company: str = Field(min_length=1)
     role: str = Field(min_length=1)
     description: str = Field(min_length=1)
-    start_date: str
-    end_date: Optional[str] = None
+    start_date: date
+    end_date: Optional[date] = None
 
 class ExperienceCreate(ExperienceBase):
     ...
@@ -73,10 +73,16 @@ class ExperienceRead(ExperienceBase, ReadModel):
     ...
 
 class ExperienceUpdate(APIModel):
-    company: Optional[str] = None
-    role: Optional[str] = None
-    description: Optional[str] = None
-    start_date: Optional[str] = None
-    end_date: Optional[str] = None
+    company: Optional[str] = Field(default=None, min_length=1)
+    role: Optional[str]= Field(default=None, min_length=1)
+    description: Optional[str] = Field(default=None, min_length=1)
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+
+class ProfilePage(ProfileRead):
+    educations: list[EducationRead]
+    experiences: list[ExperienceRead]
+
+
 
 

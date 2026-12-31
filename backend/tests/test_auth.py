@@ -129,7 +129,7 @@ def _admin_operations():
 
 def test_admin_operations_are_discovered():
     # taramanın boş geçip yanıltmaması için: blog + project, id + slug, tüm yöntemler
-    assert len(_admin_operations()) == 24   # blog 9 + project 9 + media 2 + contact 4
+    assert len(_admin_operations()) == 31   # blog 9 + project 9 + media 2 + contact 4 + profile 1 + experience 3 + education 3
 
 
 @pytest.mark.parametrize("method,url", _admin_operations())
